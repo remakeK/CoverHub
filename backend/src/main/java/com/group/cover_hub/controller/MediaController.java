@@ -95,7 +95,7 @@ public class MediaController {
         return ResponseEntity.noContent().build();
     }
 
-    @GetMapping("/{coverId}//{mediaType}/download")
+    @GetMapping("/{coverId}/{mediaType}/download")
     public ResponseEntity<StreamingResponseBody> downloadMedia(
             @PathVariable Long coverId,
             @PathVariable String mediaType

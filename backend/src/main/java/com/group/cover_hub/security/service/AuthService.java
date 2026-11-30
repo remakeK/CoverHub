@@ -52,6 +52,7 @@ public class AuthService {
                         "User not found"
                 )
         );
+
         String accessToken = jwtService.generateAccessToken(username);
         String refreshToken = jwtService.generateRefreshToken(username);
         RefreshSession session = new RefreshSession();

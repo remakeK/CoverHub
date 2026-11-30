@@ -8,6 +8,7 @@ import com.group.cover_hub.model.enums.*;
 import com.group.cover_hub.model.validator.MediaValidator;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
+import com.group.cover_hub.security.service.CoverAccessService;
 import io.minio.*;
 import io.minio.messages.Item;
 import jakarta.transaction.Transactional;
@@ -27,12 +28,20 @@ public class MinioStorageService {
     private final MinioClient minioClient;
     private final MediaAssetRepository mediaAssetRepository;
     private final CoverRepository coverRepository;
+    private final CoverAccessService coverAccessService;
 
     @Value("${minio.bucket-name}")
     private String bucketName;
 
     @Transactional
     public String upload(Long coverId, MultipartFile file, MediaType mediaType) {
+        Cover cover = coverRepository.findById(coverId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Кавер не найден: " + coverId)
+                );
+
+        coverAccessService.checkOwnershipOrAdmin(cover);
+
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("Пустой файл");
         }
@@ -47,11 +56,6 @@ public class MinioStorageService {
         };
 
         String objectKey = folder + "/" + UUID.randomUUID() + extension;
-
-        Cover cover = coverRepository.findById(coverId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Кавер не найден: " + coverId)
-                );
 
         if (mediaAssetRepository.existsByCover_IdAndMediaType(coverId, mediaType)) {
             throw new ResourceAlreadyExistsException("Для этого кавера уже загружен файл типа " + mediaType);
@@ -107,6 +111,9 @@ public class MinioStorageService {
                                 "Файл указанного типа не найден"
                         )
                 );
+
+        coverAccessService.checkReadAccess(mediaAsset.getCover());
+
         try {
             return downloadObject(mediaAsset.getObjectKey());
         } catch (IOException e) {
@@ -158,12 +165,14 @@ public class MinioStorageService {
         }
     }
     public void deleteHls(Long coverId, MediaType mediaType) throws IOException {
+        coverAccessService.checkOwnershipOrAdmin(coverId);
         String mediaTypeString = mediaType.name().toLowerCase(Locale.ROOT);
 
         String hlsPrefix = "hls/"
                 + mediaTypeString
                 + "/"
-                + coverId;
+                + coverId
+                + "/";
 
         try {
             Iterable<Result<Item>> objects = minioClient.listObjects(

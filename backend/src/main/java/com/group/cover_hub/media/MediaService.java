@@ -7,6 +7,7 @@ import com.group.cover_hub.model.enums.CoverStatus;
 import com.group.cover_hub.model.enums.MediaType;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
+import com.group.cover_hub.security.service.CoverAccessService;
 import io.minio.errors.MinioException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ public class MediaService {
     private final MinioStorageService minioStorageService;
     private final MediaAssetRepository mediaAssetRepository;
     private final CoverRepository coverRepository;
+    private final CoverAccessService coverAccessService;
 
     @Transactional
     public void delete(Long coverId, MediaType mediaType) throws IOException, MinioException {
@@ -27,6 +29,9 @@ public class MediaService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Кавер не найден")
                 );
+
+        coverAccessService.checkOwnershipOrAdmin(cover);
+
         MediaAsset mediaAsset = mediaAssetRepository.findByCover_IdAndMediaType(coverId, mediaType)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Медиа не найдено")

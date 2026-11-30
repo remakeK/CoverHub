@@ -46,7 +46,7 @@ public class CoverService {
     private void applyRequest(Cover cover, CoverRequest request) {
         cover.setTitle(request.getTitle());
         cover.setYoutubeUrl(request.getYoutubeUrl());
-        cover.setUser(lookup.user(request.getCreatorId()));
+        cover.setCreator(lookup.user(request.getCreatorId()));
         cover.setCategory(lookup.category(request.getCategoryId()));
         cover.setOriginalSong(lookup.originalSong(request.getOriginalSongId()));
     }
@@ -57,7 +57,7 @@ public class CoverService {
                 .title(cover.getTitle())
                 .youtubeUrl(cover.getYoutubeUrl())
                 .createdAt(cover.getCreatedAt())
-                .creatorId(cover.getUser().getId())
+                .creatorId(cover.getCreator().getId())
                 .categoryId(cover.getCategory().getId())
                 .originalSongId(cover.getOriginalSong().getId())
                 .build();
