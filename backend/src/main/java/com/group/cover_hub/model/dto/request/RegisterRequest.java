@@ -17,6 +17,6 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "Пароль обязателен")
-    @Size(min = 6, message = "Пароль должен содержать не менее 6 символов")
+    @Size(min = 8, message = "Пароль должен содержать не менее 8 символов")
     private String password;
 }

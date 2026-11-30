@@ -19,13 +19,12 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping("/all")
-    //@PreAuthorize("hasAnyRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN')")
     public List<User> getAllUsers(){
         return userService.getAllUsers();
     }
 
     @GetMapping("/{id}")
-    //@PreAuthorize("hasAnyRole("USER")")
     public UserResponse getUserById(@PathVariable Long id){
         return userService.getUserById(id);
     }

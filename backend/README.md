@@ -2,7 +2,7 @@
 
 ### авторизация
 1. http://localhost:8080/auth/login (email, password)
-2. http://localhost:8080/auth/register (name, email, password)
+2. http://localhost:8080/auth/register (name, email, password [минимальня длина 8])
 3. http://localhost:8080/auth/refresh (refreshToken)
 4. http://localhost:8080/auth/logout (refreshToken)
 
