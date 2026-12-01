@@ -8,7 +8,7 @@ import lombok.Setter;
 @Getter
 @Setter
 public class LoginRequest {
-    @NotBlank(message = "Пароль обязателен")
+    @NotBlank(message = "Почта обязательна")
     @Email(message = "Некорректный формат email")
     private String email;
 

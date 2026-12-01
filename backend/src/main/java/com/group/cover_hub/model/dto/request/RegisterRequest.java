@@ -13,7 +13,7 @@ public class RegisterRequest {
     private String name;
 
     @NotBlank(message = "Почта обязательна")
-    @Email(message = "Некорректный формат пароля")
+    @Email(message = "Некорректный формат email")
     private String email;
 
     @NotBlank(message = "Пароль обязателен")

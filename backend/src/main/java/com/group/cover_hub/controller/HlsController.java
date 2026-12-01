@@ -1,6 +1,7 @@
 package com.group.cover_hub.controller;
 
 import com.group.cover_hub.media.HlsProcessingService;
+import com.group.cover_hub.media.StreamService;
 import com.group.cover_hub.model.dto.response.HlsFileResponse;
 import com.group.cover_hub.model.enums.MediaType;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +19,7 @@ import java.util.Locale;
 @RequestMapping("/api/covers")
 @RequiredArgsConstructor
 public class HlsController {
-    private final HlsProcessingService hlsProcessingService;
+    private final StreamService streamService;
 
     @GetMapping("/{coverId}/media/hls/{mediaType}/{*objectPath}")
     public ResponseEntity<StreamingResponseBody> getHlsFile(
@@ -26,7 +27,7 @@ public class HlsController {
             @PathVariable String mediaType,
             @PathVariable String objectPath
     ) {
-        HlsFileResponse file = hlsProcessingService.streamMedia(
+        HlsFileResponse file = streamService.streamMedia(
                 coverId,
                 fromStringToEnum(mediaType),
                 objectPath

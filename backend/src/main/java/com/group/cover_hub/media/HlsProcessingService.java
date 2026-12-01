@@ -1,7 +1,6 @@
 package com.group.cover_hub.media;
 
 import com.group.cover_hub.exception.ResourceNotFoundException;
-import com.group.cover_hub.model.dto.response.HlsFileResponse;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.CoverStatus;
@@ -14,9 +13,8 @@ import com.group.cover_hub.security.service.CoverAccessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,68 +39,20 @@ public class HlsProcessingService {
     @Value("${app.media.temp-dir:/app/temp}")
     private String tempDirectory;
 
-    public HlsFileResponse streamMedia(
-            Long coverId,
-            MediaType mediaType,
-            String objectPath
-    ) {
-        if (mediaType != MediaType.AUDIO
-                && mediaType != MediaType.VIDEO) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Неподдерживаемый тип медиа для HLS"
-            );
-        }
-
-        coverAccessService.checkReadAccess(coverId);
-
-        String relativePath = objectPath.startsWith("/")
-                ? objectPath.substring(1)
-                : objectPath;
-
-        if (relativePath.isBlank()
-                || relativePath.contains("\\")
-                || relativePath.startsWith("/")
-                || relativePath.contains("../")
-                || relativePath.equals("..")
-                || relativePath.contains("/./")
-                || relativePath.contains("/..")) {
-
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Некорректный путь к HLS-файлу"
-            );
-        }
-
-        String objectKey = "hls/"
-                + mediaType.name().toLowerCase(Locale.ROOT)
-                + "/"
-                + coverId
-                + "/"
-                + relativePath;
-
-        String contentType = getContentType(relativePath);
-
+    @Async("hlsExecutor")
+    public void processMediaAsync(Long coverId, MediaType mediaType) {
         try {
-            InputStream inputStream =
-                    minioStorageService.downloadObject(objectKey);
+            processMedia(coverId, mediaType);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            log.error("Обработка кавера {} была прервана", coverId, e);
 
-            return new HlsFileResponse(
-                    inputStream,
-                    contentType
-            );
-
-        } catch (IOException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Не удалось получить HLS-файл",
-                    e
-            );
+        } catch (Exception e) {
+            log.error("Ошибка обработки кавера {}", coverId, e);
         }
     }
 
-    public String processMedia(Long coverId, MediaType mediaType) throws IOException, InterruptedException {
+    private void processMedia(Long coverId, MediaType mediaType) throws IOException, InterruptedException {
         if (mediaType != MediaType.AUDIO && mediaType != MediaType.VIDEO) {
             throw new IllegalArgumentException(
                     "Unsupported media type for HLS processing: " + mediaType
@@ -116,8 +66,6 @@ public class HlsProcessingService {
                                 "Кавер не найден"
                         )
                 );
-
-        coverAccessService.checkOwnershipOrAdmin(cover);
 
         MediaAsset media = mediaAssetRepository
                 .findByCover_IdAndMediaType(coverId, mediaType)
@@ -205,7 +153,6 @@ public class HlsProcessingService {
                 cover.setStatus(CoverStatus.PROCESSING_COMPLETED);
             }
             coverRepository.save(cover);
-            return masterKey;
 
         } catch (IOException | RuntimeException e) {
             media.setMediaStatus(MediaStatus.PROCESSING_FAILED);
@@ -263,20 +210,6 @@ public class HlsProcessingService {
             return "video/mp2t";
         }
         return "application/octet-stream";
-    }
-
-    private String getContentType(String path) {
-        String extension = path.substring(path.lastIndexOf('.') + 1)
-                .toLowerCase(Locale.ROOT);
-
-        return switch (extension) {
-            case "m3u8" -> "application/vnd.apple.mpegurl";
-            case "ts" -> "video/mp2t";
-            default -> throw new ResponseStatusException(
-                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
-                    "Неподдерживаемый тип HLS-файла"
-            );
-        };
     }
 
     private void deleteDirectory(Path directory) {

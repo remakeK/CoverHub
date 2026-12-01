@@ -1,8 +1,9 @@
 package com.group.cover_hub.controller;
 
-import com.group.cover_hub.media.HlsProcessingService;
+import com.group.cover_hub.media.HlsTaskService;
 import com.group.cover_hub.media.MediaService;
 import com.group.cover_hub.media.MinioStorageService;
+import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
 import io.minio.errors.MinioException;
 import lombok.RequiredArgsConstructor;
@@ -24,8 +25,8 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class MediaController {
     private final MinioStorageService storageService;
-    private final HlsProcessingService hlsProcessingService;
     private final MediaService mediaService;
+    private final HlsTaskService hlsTaskService;
 
     @PostMapping("/{coverId}")
     public ResponseEntity<String> uploadMedia(
@@ -48,32 +49,11 @@ public class MediaController {
             @PathVariable Long coverId,
             @PathVariable String mediaType
     ) {
+        hlsTaskService.startProcessing(coverId, fromStringToEnum(mediaType));
 
-        try {
-            hlsProcessingService.processMedia(coverId, fromStringToEnum(mediaType));
-
-            String playbackUrl = "/api/covers/" + coverId + "/media/hls/" + mediaType + "/master.m3u8";
-
-            return ResponseEntity.ok(
-                    Map.of("playbackUrl", playbackUrl)
-            );
-
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Обработка видео была прервана",
-                    e
-            );
-
-        } catch (IOException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Ошибка при обработке медиа",
-                    e
-            );
-        }
+        return ResponseEntity
+                .accepted()
+                .body(Map.of("message", "Задача обработки принята"));
     }
 
     @DeleteMapping("/{coverId}/{mediaType}")
@@ -116,6 +96,19 @@ public class MediaController {
                 )
                 .body(responseBody);
     }
+
+    @GetMapping("/{coverId}/{mediaType}/status")
+    public ResponseEntity<Map<String, MediaStatus>> getMediaStatus(
+            @PathVariable Long coverId,
+            @PathVariable String mediaType
+    ) {
+        MediaStatus mediaStatus = mediaService.getMediaStatus(coverId, fromStringToEnum(mediaType));
+
+        return ResponseEntity.ok(
+                Map.of("status", mediaStatus)
+        );
+    }
+
 
     private void uploadIfPresent(Long coverId, MultipartFile file, MediaType mediaType) {
         if (file != null && !file.isEmpty()) {

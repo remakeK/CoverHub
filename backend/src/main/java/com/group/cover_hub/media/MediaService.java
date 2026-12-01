@@ -4,6 +4,7 @@ import com.group.cover_hub.exception.ResourceNotFoundException;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.CoverStatus;
+import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
@@ -52,5 +53,15 @@ public class MediaService {
         if (!mediaAssetRepository.existsByCover_Id(coverId) && cover.getYoutubeUrl() == null) {
             cover.setStatus(CoverStatus.DRAFT);
         }
+    }
+
+    public MediaStatus getMediaStatus(Long coverId, MediaType mediaType) {
+        coverAccessService.checkReadAccess(coverId);
+
+        return mediaAssetRepository
+                .findMediaStatus(coverId, mediaType)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Медиа не найдено")
+                );
     }
 }
