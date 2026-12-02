@@ -23,6 +23,9 @@ public class Cover {
     @Column(nullable = false, length = 128)
     private String title;
 
+    @Column(length = 255)
+    private String description;
+
     @Column
     private String thumbnailUrl;
 

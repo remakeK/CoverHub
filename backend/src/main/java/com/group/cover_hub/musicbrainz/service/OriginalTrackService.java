@@ -75,6 +75,13 @@ public class OriginalTrackService {
         return toResponse(track);
     }
 
+    @Transactional
+    public void markInUse(OriginalTrack track){
+        if (track.getStatus() == OriginalTrackStatus.EMPTY) {
+            track.setStatus(OriginalTrackStatus.INUSE);
+        }
+    }
+
     private OriginalTrackResponse toResponse(OriginalTrack track){
         OriginalArtist artist = track.getOriginalArtist();
 

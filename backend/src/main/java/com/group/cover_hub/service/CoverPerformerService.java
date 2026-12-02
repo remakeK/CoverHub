@@ -50,7 +50,7 @@ public class CoverPerformerService {
     private void applyRequest(CoverPerformer performer, CoverPerformerRequest request) {
         performer.setName(request.getName());
         performer.setCover(lookup.cover(request.getCoverId()));
-        performer.setUser(request.getUserId() == null ? null : lookup.user(request.getUserId()));
+        performer.setUser(request.getUserId() == null ? null : lookup.findUser(request.getUserId()));
     }
 
     private CoverPerformerResponse toResponse(CoverPerformer performer) {

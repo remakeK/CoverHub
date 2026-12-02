@@ -52,7 +52,7 @@ public class CommentService {
     private void applyRequest(Comment comment, CommentRequest request) {
         comment.setText(request.getText());
         comment.setCover(lookup.cover(request.getCoverId()));
-        comment.setUser(lookup.user(request.getUserId()));
+        comment.setUser(lookup.findUser(request.getUserId()));
     }
 
     private CommentResponse toResponse(Comment comment) {

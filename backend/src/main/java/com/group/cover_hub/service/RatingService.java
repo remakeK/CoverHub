@@ -50,7 +50,7 @@ public class RatingService {
     private void applyRequest(Rating rating, RatingRequest request) {
         rating.setRating(request.getRating());
         rating.setCover(lookup.cover(request.getCoverId()));
-        rating.setUser(lookup.user(request.getUserId()));
+        rating.setUser(lookup.findUser(request.getUserId()));
     }
 
     private RatingResponse toResponse(Rating rating) {

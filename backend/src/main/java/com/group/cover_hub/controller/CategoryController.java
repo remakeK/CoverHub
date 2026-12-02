@@ -20,9 +20,4 @@ public class CategoryController {
     public List<CategoryResponse> getAll() {
         return categoryService.getAll();
     }
-
-    @GetMapping("/{id}")
-    public CategoryResponse getById(@PathVariable Long id) {
-        return categoryService.getById(id);
-    }
 }

@@ -1,7 +1,7 @@
 package com.group.cover_hub.model.enums;
 
 public enum CategoryTitle {
-    ALL,
+    FULL_COVER,
     INSTRUMENTAL,
     VOCAL,
     GUITAR,
