@@ -1,4 +1,4 @@
-package com.group.cover_hub.media;
+package com.group.cover_hub.media.service;
 
 import com.group.cover_hub.model.dto.response.HlsFileResponse;
 import com.group.cover_hub.model.enums.MediaType;

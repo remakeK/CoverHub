@@ -1,4 +1,4 @@
-package com.group.cover_hub.model.validator;
+package com.group.cover_hub.media.util;
 
 import com.group.cover_hub.model.enums.SupportedAudioType;
 import com.group.cover_hub.model.enums.SupportedImageType;

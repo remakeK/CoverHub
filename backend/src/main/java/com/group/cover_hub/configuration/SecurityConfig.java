@@ -1,5 +1,6 @@
-package com.group.cover_hub.security;
+package com.group.cover_hub.configuration;
 
+import com.group.cover_hub.security.JwtFilter;
 import com.group.cover_hub.security.service.CustomUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -53,6 +54,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/error").permitAll()
                 .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers("/api/musicbrainz/**").permitAll()
+                .requestMatchers("/api/tracks/**").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated())
                 .formLogin(form -> form.disable())

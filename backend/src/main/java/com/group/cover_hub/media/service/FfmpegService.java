@@ -1,4 +1,4 @@
-package com.group.cover_hub.media;
+package com.group.cover_hub.media.service;
 
 import org.springframework.stereotype.Service;
 

@@ -24,6 +24,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("io.jsonwebtoken:jjwt-api:0.13.0")
     implementation("io.minio:minio:9.0.3")
+    implementation("com.github.ben-manes.caffeine:caffeine:3.2.3")
     runtimeOnly("io.jsonwebtoken:jjwt-impl:0.13.0")
     runtimeOnly("io.jsonwebtoken:jjwt-jackson:0.13.0")
 	compileOnly("org.projectlombok:lombok")

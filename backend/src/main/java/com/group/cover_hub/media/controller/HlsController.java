@@ -1,7 +1,6 @@
-package com.group.cover_hub.controller;
+package com.group.cover_hub.media.controller;
 
-import com.group.cover_hub.media.HlsProcessingService;
-import com.group.cover_hub.media.StreamService;
+import com.group.cover_hub.media.service.StreamService;
 import com.group.cover_hub.model.dto.response.HlsFileResponse;
 import com.group.cover_hub.model.enums.MediaType;
 import lombok.RequiredArgsConstructor;

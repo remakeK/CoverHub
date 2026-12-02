@@ -1,4 +1,4 @@
-package com.group.cover_hub.security;
+package com.group.cover_hub.security.controller;
 
 import com.group.cover_hub.model.dto.request.LoginRequest;
 import com.group.cover_hub.model.dto.request.RegisterRequest;

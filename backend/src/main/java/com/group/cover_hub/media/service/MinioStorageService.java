@@ -1,11 +1,11 @@
-package com.group.cover_hub.media;
+package com.group.cover_hub.media.service;
 
 import com.group.cover_hub.exception.ResourceAlreadyExistsException;
 import com.group.cover_hub.exception.ResourceNotFoundException;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.*;
-import com.group.cover_hub.model.validator.MediaValidator;
+import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
@@ -165,7 +165,6 @@ public class MinioStorageService {
         }
     }
     public void deleteHls(Long coverId, MediaType mediaType) throws IOException {
-        coverAccessService.checkOwnershipOrAdmin(coverId);
         String mediaTypeString = mediaType.name().toLowerCase(Locale.ROOT);
 
         String hlsPrefix = "hls/"

@@ -1,8 +1,8 @@
-package com.group.cover_hub.controller;
+package com.group.cover_hub.media.controller;
 
-import com.group.cover_hub.media.HlsTaskService;
-import com.group.cover_hub.media.MediaService;
-import com.group.cover_hub.media.MinioStorageService;
+import com.group.cover_hub.media.service.HlsTaskService;
+import com.group.cover_hub.media.service.MediaService;
+import com.group.cover_hub.media.service.MinioStorageService;
 import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
 import io.minio.errors.MinioException;
@@ -28,8 +28,8 @@ public class MediaController {
     private final MediaService mediaService;
     private final HlsTaskService hlsTaskService;
 
-    @PostMapping("/{coverId}")
-    public ResponseEntity<String> uploadMedia(
+    @PostMapping("/{coverId}/all")
+    public ResponseEntity<String> uploadAllMedia(
             @PathVariable Long coverId,
             @RequestParam(required = false) MultipartFile video,
             @RequestParam(required = false) MultipartFile audio,
@@ -42,6 +42,19 @@ public class MediaController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body("Все файлы загрузились без ошибок.");
+    }
+
+    @PostMapping("/{coverId}/{mediaType}")
+    public ResponseEntity<String> uploadMedia(
+            @PathVariable Long coverId,
+            @PathVariable String mediaType,
+            @RequestParam MultipartFile file
+    ) {
+        storageService.upload(coverId, file, fromStringToEnum(mediaType));
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body("Файл успешно загружен.");
     }
 
     @PostMapping("/{coverId}/{mediaType}/process")

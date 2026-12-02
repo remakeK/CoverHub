@@ -1,4 +1,4 @@
-package com.group.cover_hub.media;
+package com.group.cover_hub.media.service;
 
 import com.group.cover_hub.exception.ResourceNotFoundException;
 import com.group.cover_hub.model.entity.Cover;
@@ -6,10 +6,9 @@ import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.CoverStatus;
 import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
-import com.group.cover_hub.model.validator.MediaValidator;
+import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
-import com.group.cover_hub.security.service.CoverAccessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,7 +33,6 @@ public class HlsProcessingService {
     private final CoverRepository coverRepository;
     private final MinioStorageService minioStorageService;
     private final FfmpegService ffmpegService;
-    private final CoverAccessService coverAccessService;
 
     @Value("${app.media.temp-dir:/app/temp}")
     private String tempDirectory;
