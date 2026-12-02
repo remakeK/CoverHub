@@ -43,6 +43,6 @@ public class OriginalTrack {
     @JoinColumn(name = "original_artist_id", nullable = false)
     private OriginalArtist originalArtist;
 
-    @OneToMany(mappedBy = "originalSong")
+    @OneToMany(mappedBy = "originalTrack")
     private List<Cover> covers = new ArrayList<>();
 }

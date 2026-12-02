@@ -1,5 +1,7 @@
 package com.group.cover_hub.service;
 
+import com.group.cover_hub.exception.ResourceAlreadyExistsException;
+import com.group.cover_hub.media.service.MediaService;
 import com.group.cover_hub.model.dto.request.CoverCreateRequest;
 import com.group.cover_hub.model.dto.response.CoverCreateResponse;
 import com.group.cover_hub.model.entity.Category;
@@ -7,39 +9,52 @@ import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.OriginalTrack;
 import com.group.cover_hub.model.entity.User;
 import com.group.cover_hub.model.enums.CoverStatus;
+import com.group.cover_hub.model.enums.OriginalTrackStatus;
 import com.group.cover_hub.musicbrainz.service.OriginalTrackService;
 import com.group.cover_hub.repository.CoverRepository;
+import com.group.cover_hub.security.service.CoverAccessService;
 import com.group.cover_hub.security.service.CurrentUserService;
-import com.group.cover_hub.service.util.CrudLookupService;
+import io.minio.errors.MinioException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.io.IOException;
 import java.time.LocalDateTime;
 
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class CoverService {
     private final CoverRepository coverRepository;
     private final CrudLookupService crudLookupService;
     private final CurrentUserService currentUserService;
     private final OriginalTrackService originalTrackService;
+    private final CoverAccessService coverAccessService;
+    private final MediaService mediaService;
 
     @Transactional
     public CoverCreateResponse create(CoverCreateRequest request){
         User creator = currentUserService.getCurrentUser();
+        String title = request.title().strip();
+
         OriginalTrack originalTrack = crudLookupService
                 .findOriginalTrack(request.originalTrackId());
 
         Category category = crudLookupService
                 .findCategory(request.categoryId());
+
+        if(checkIfExists(title, originalTrack, creator.getId())){
+            throw new ResourceAlreadyExistsException(
+                    "Кавер с таким названием уже существует"
+            );
+        }
+
         Cover cover = new Cover();
 
-        cover.setTitle(request.title().strip());
+        cover.setTitle(title);
         cover.setDescription(request.description());
         cover.setCreator(creator);
-        cover.setOriginalSong(originalTrack);
+        cover.setOriginalTrack(originalTrack);
         cover.setCategory(category);
         cover.setCreatedAt(LocalDateTime.now());
         cover.setYoutubeUrl(request.youtubeUrl());
@@ -55,6 +70,39 @@ public class CoverService {
                 originalTrack.getId(),
                 savedCover.getStatus(),
                 savedCover.getCreatedAt()
+        );
+    }
+
+    @Transactional(rollbackOn = Exception.class)
+    public void delete(Long coverId)
+            throws MinioException, IOException {
+
+        Cover cover = crudLookupService.findCover(coverId);
+
+        coverAccessService.checkOwnershipOrAdmin(cover);
+
+        OriginalTrack originalTrack = cover.getOriginalTrack();
+
+        mediaService.deleteAllByCover(cover);
+
+        coverRepository.delete(cover);
+        coverRepository.flush();
+
+        if (!coverRepository.existsByOriginalTrack_Id(
+                originalTrack.getId()
+        )) {
+            originalTrack.setStatus(OriginalTrackStatus.EMPTY);
+        }
+    }
+
+    private boolean checkIfExists(
+            String title,
+            OriginalTrack originalTrack,
+            Long currentUserId){
+        return coverRepository.existsByTitleAndOriginalTrack_IdAndCreator_Id(
+                title,
+                originalTrack.getId(),
+                currentUserId
         );
     }
 }

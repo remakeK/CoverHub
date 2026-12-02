@@ -6,52 +6,47 @@ import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.CoverStatus;
 import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
-import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
+import com.group.cover_hub.service.CrudLookupService;
 import io.minio.errors.MinioException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
 public class MediaService {
     private final MinioStorageService minioStorageService;
     private final MediaAssetRepository mediaAssetRepository;
-    private final CoverRepository coverRepository;
     private final CoverAccessService coverAccessService;
+    private final CrudLookupService crudLookupService;
 
     @Transactional
     public void delete(Long coverId, MediaType mediaType) throws IOException, MinioException {
-        Cover cover = coverRepository.findById(coverId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Кавер не найден")
-                );
+        Cover cover = crudLookupService.findCover(coverId);
 
         coverAccessService.checkOwnershipOrAdmin(cover);
 
-        MediaAsset mediaAsset = mediaAssetRepository.findByCover_IdAndMediaType(coverId, mediaType)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Медиа не найдено")
-                );
-        if(!mediaAsset.getMediaType().equals(MediaType.IMAGE)) {
-            minioStorageService.deleteHls(coverId, mediaType);
-        }
-        minioStorageService.delete(mediaAsset.getObjectKey());
+        MediaAsset mediaAsset = crudLookupService
+                .findMediaAssetByCoverIdAndMediaType(coverId, mediaType);
 
-        cover.getMediaAssets().remove(mediaAsset);
-        mediaAssetRepository.delete(mediaAsset);
-        switch (mediaType){
-            case VIDEO -> cover.setVideoHlsMasterObjectKey(null);
-            case AUDIO -> cover.setAudioHlsMasterObjectKey(null);
-            case IMAGE -> cover.setThumbnailUrl(null);
-        }
+        deleteMediaAsset(cover, mediaAsset);
 
         if (!mediaAssetRepository.existsByCover_Id(coverId) && cover.getYoutubeUrl() == null) {
             cover.setStatus(CoverStatus.DRAFT);
+        }
+    }
+
+    @Transactional
+    public void deleteAllByCover(Cover cover) throws MinioException, IOException {
+        coverAccessService.checkOwnershipOrAdmin(cover);
+
+        for (MediaAsset mediaAsset: new ArrayList<>(cover.getMediaAssets())){
+            deleteMediaAsset(cover, mediaAsset);
         }
     }
 
@@ -63,5 +58,27 @@ public class MediaService {
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Медиа не найдено")
                 );
+    }
+
+    @Transactional(rollbackOn = Exception.class)
+    private void deleteMediaAsset(Cover cover, MediaAsset mediaAsset)
+        throws IOException, MinioException{
+        MediaType mediaType = mediaAsset.getMediaType();
+
+        if(mediaType != MediaType.IMAGE){
+            minioStorageService.deleteHls(
+                    cover.getId(),
+                    mediaType
+            );
+        }
+
+        minioStorageService.delete(mediaAsset.getObjectKey());
+        cover.getMediaAssets().remove(mediaAsset);
+        mediaAssetRepository.delete(mediaAsset);
+        switch (mediaType){
+            case VIDEO ->  cover.setVideoHlsMasterObjectKey(null);
+            case AUDIO -> cover.setAudioHlsMasterObjectKey(null);
+            case IMAGE -> cover.setThumbnailUrl(null);
+        }
     }
 }

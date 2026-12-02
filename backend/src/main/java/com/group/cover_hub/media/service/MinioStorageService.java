@@ -1,7 +1,6 @@
 package com.group.cover_hub.media.service;
 
 import com.group.cover_hub.exception.ResourceAlreadyExistsException;
-import com.group.cover_hub.exception.ResourceNotFoundException;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.*;
@@ -9,6 +8,7 @@ import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
+import com.group.cover_hub.service.CrudLookupService;
 import io.minio.*;
 import io.minio.messages.Item;
 import jakarta.transaction.Transactional;
@@ -29,16 +29,14 @@ public class MinioStorageService {
     private final MediaAssetRepository mediaAssetRepository;
     private final CoverRepository coverRepository;
     private final CoverAccessService coverAccessService;
+    private final CrudLookupService crudLookupService;
 
     @Value("${minio.bucket-name}")
     private String bucketName;
 
     @Transactional
     public String upload(Long coverId, MultipartFile file, MediaType mediaType) {
-        Cover cover = coverRepository.findById(coverId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Кавер не найден: " + coverId)
-                );
+        Cover cover = crudLookupService.findCover(coverId);
 
         coverAccessService.checkOwnershipOrAdmin(cover);
 
@@ -104,13 +102,8 @@ public class MinioStorageService {
     }
 
     public InputStream download(Long coverId, MediaType mediaType) {
-        MediaAsset mediaAsset = mediaAssetRepository
-                .findByCover_IdAndMediaType(coverId, mediaType)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Файл указанного типа не найден"
-                        )
-                );
+        MediaAsset mediaAsset = crudLookupService
+                .findMediaAssetByCoverIdAndMediaType(coverId, mediaType);
 
         coverAccessService.checkReadAccess(mediaAsset.getCover());
 

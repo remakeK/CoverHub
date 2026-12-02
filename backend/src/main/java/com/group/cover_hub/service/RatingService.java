@@ -4,7 +4,6 @@ import com.group.cover_hub.model.dto.request.RatingRequest;
 import com.group.cover_hub.model.dto.response.RatingResponse;
 import com.group.cover_hub.model.entity.Rating;
 import com.group.cover_hub.repository.RatingRepository;
-import com.group.cover_hub.service.util.CrudLookupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

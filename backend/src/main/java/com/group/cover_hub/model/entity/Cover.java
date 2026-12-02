@@ -54,8 +54,8 @@ public class Cover {
     private Category category;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "original_song_id", nullable = false)
-    private OriginalTrack originalSong;
+    @JoinColumn(name = "original_track_id", nullable = false)
+    private OriginalTrack originalTrack;
 
     @OneToMany(mappedBy = "cover")
     private List<CoverPerformer> coverPerformers = new ArrayList<>();

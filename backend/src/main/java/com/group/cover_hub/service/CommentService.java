@@ -4,7 +4,6 @@ import com.group.cover_hub.model.dto.request.CommentRequest;
 import com.group.cover_hub.model.dto.response.CommentResponse;
 import com.group.cover_hub.model.entity.Comment;
 import com.group.cover_hub.repository.CommentRepository;
-import com.group.cover_hub.service.util.CrudLookupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

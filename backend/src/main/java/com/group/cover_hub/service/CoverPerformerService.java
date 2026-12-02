@@ -4,7 +4,6 @@ import com.group.cover_hub.model.dto.request.CoverPerformerRequest;
 import com.group.cover_hub.model.dto.response.CoverPerformerResponse;
 import com.group.cover_hub.model.entity.CoverPerformer;
 import com.group.cover_hub.repository.CoverPerformerRepository;
-import com.group.cover_hub.service.util.CrudLookupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
