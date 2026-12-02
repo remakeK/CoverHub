@@ -2,6 +2,9 @@ package com.group.cover_hub.musicbrainz.controller;
 
 import com.group.cover_hub.model.dto.response.PageResponse;
 import com.group.cover_hub.model.dto.response.TrackSearchResponse;
+import com.group.cover_hub.musicbrainz.dto.request.OriginalTrackRequest;
+import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
+import com.group.cover_hub.musicbrainz.service.OriginalTrackService;
 import com.group.cover_hub.musicbrainz.service.TrackSearchService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -11,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class TrackController {
     private final TrackSearchService trackSearchService;
+    private final OriginalTrackService originalTrackService;
 
     @GetMapping("/search")
     public PageResponse<TrackSearchResponse> search(
@@ -22,5 +26,12 @@ public class TrackController {
         return trackSearchService.search(
                 title, artist, page, size
         );
+    }
+
+    @GetMapping("/info")
+    public OriginalTrackResponse getTrackInfo(
+            @RequestBody OriginalTrackRequest request
+    ){
+        return originalTrackService.getTrackInfo(request);
     }
 }

@@ -36,7 +36,7 @@ public class Cover {
     private String youtubeUrl;
 
     @Enumerated(EnumType.STRING)
-    //@Column(nullable = false)
+    @Column(nullable = false)
     private CoverStatus status;
 
     @Column(nullable = false)
@@ -52,7 +52,7 @@ public class Cover {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "original_song_id", nullable = false)
-    private OriginalSong originalSong;
+    private OriginalTrack originalSong;
 
     @OneToMany(mappedBy = "cover")
     private List<CoverPerformer> coverPerformers = new ArrayList<>();

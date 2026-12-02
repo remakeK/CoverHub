@@ -1,4 +1,4 @@
-package com.group.cover_hub.service;
+package com.group.cover_hub.service.util;
 
 import com.group.cover_hub.model.entity.*;
 import com.group.cover_hub.repository.*;
@@ -12,23 +12,23 @@ import org.springframework.web.server.ResponseStatusException;
 public class CrudLookupService {
     private final UserRepository userRepository;
     private final CategoryRepository categoryRepository;
-    private final OriginalSongRepository originalSongRepository;
+    private final OriginalTrackRepository originalTrackRepository;
     private final CoverRepository coverRepository;
 
-    public User user(Long id) {
+    public User findUser(Long id) {
         return userRepository.
                 findById(id).
                 orElseThrow(() -> notFound("User", id));
     }
 
-    public Category category(Long id) {
+    public Category findCategory(Long id) {
         return categoryRepository.
                 findById(id).
                 orElseThrow(() -> notFound("Category", id));
     }
 
-    public OriginalSong originalSong(Long id) {
-        return originalSongRepository.
+    public OriginalTrack findOriginalTrack(Long id) {
+        return originalTrackRepository.
                 findById(id).orElseThrow(() -> notFound("Original song", id));
     }
 

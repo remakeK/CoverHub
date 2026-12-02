@@ -1,4 +1,4 @@
-package com.group.cover_hub.musicbrainz.dto;
+package com.group.cover_hub.musicbrainz.dto.other;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;

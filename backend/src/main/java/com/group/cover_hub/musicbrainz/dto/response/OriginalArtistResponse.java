@@ -1,4 +1,4 @@
-package com.group.cover_hub.model.dto.response;
+package com.group.cover_hub.musicbrainz.dto.response;
 
 import lombok.Builder;
 import lombok.Getter;

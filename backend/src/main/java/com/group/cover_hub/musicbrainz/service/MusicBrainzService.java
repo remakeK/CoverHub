@@ -1,6 +1,6 @@
 package com.group.cover_hub.musicbrainz.service;
 
-import com.group.cover_hub.musicbrainz.dto.MusicBrainzSearchResponse;
+import com.group.cover_hub.musicbrainz.dto.response.MusicBrainzSearchResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;

@@ -4,6 +4,7 @@ import com.group.cover_hub.model.dto.request.CategoryRequest;
 import com.group.cover_hub.model.dto.response.CategoryResponse;
 import com.group.cover_hub.model.entity.Category;
 import com.group.cover_hub.repository.CategoryRepository;
+import com.group.cover_hub.service.util.CrudLookupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
