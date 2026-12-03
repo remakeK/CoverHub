@@ -58,7 +58,7 @@ public class MediaController {
     }
 
     @PostMapping("/{coverId}/{mediaType}/process")
-    public ResponseEntity<Map<String, String>> processMedia(
+    public ResponseEntity<String> processMedia(
             @PathVariable Long coverId,
             @PathVariable String mediaType
     ) {
@@ -68,8 +68,24 @@ public class MediaController {
         );
 
         return ResponseEntity
-                .accepted()
-                .body(Map.of("message", "Задача обработки принята"));
+                .status(HttpStatus.ACCEPTED)
+                .body("Задача обработки принята");
+    }
+
+    @PutMapping("{coverId}/youtube")
+    public ResponseEntity<String> setYoutube(@PathVariable Long coverId, @RequestParam String youtubeUrl){
+        mediaService.setYoutube(coverId, youtubeUrl);
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body("Ссылка на ютуб успешно обновлена");
+    }
+
+    @DeleteMapping("{coverId}/youtube")
+    public ResponseEntity<Void> removeYoutube(@PathVariable Long coverId){
+        mediaService.deleteYoutube(coverId);
+
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{coverId}/{mediaType}")

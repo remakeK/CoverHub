@@ -1,6 +1,7 @@
 package com.group.cover_hub.media.service;
 
 import com.group.cover_hub.exception.ResourceNotFoundException;
+import com.group.cover_hub.media.util.YoutubeUrlValidator;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.CoverStatus;
@@ -44,7 +45,7 @@ public class MediaService {
 
         deleteMediaAsset(cover, mediaAsset);
 
-        if (!mediaAssetRepository.existsByCover_Id(coverId) && cover.getYoutubeUrl() == null) {
+        if (!isMediaExists(coverId, cover.getYoutubeUrl())) {
             cover.setStatus(CoverStatus.DRAFT);
         }
     }
@@ -83,6 +84,39 @@ public class MediaService {
         return minioStorageService.downloadObject(thumbnailKey);
     }
 
+    @Transactional
+    public String setYoutube(Long coverId, String youtubeUrl){
+        Cover cover = crudLookupService.findCover(coverId);
+        coverAccessService.checkOwnershipOrAdmin(cover);
+
+        if(youtubeUrl != null){
+            youtubeUrl = youtubeUrl.strip();
+        }
+        YoutubeUrlValidator.validate(youtubeUrl);
+
+        cover.setYoutubeUrl(youtubeUrl);
+
+        if(cover.getStatus() == CoverStatus.DRAFT){
+            cover.setStatus(CoverStatus.UPLOADED);
+        }
+
+        return youtubeUrl;
+    }
+
+
+    @Transactional
+    public void deleteYoutube(Long coverId){
+        Cover cover = crudLookupService.findCover(coverId);
+
+        coverAccessService.checkOwnershipOrAdmin(cover);
+
+        cover.setYoutubeUrl(null);
+
+        if (!isMediaExists(coverId, cover.getYoutubeUrl())){
+            cover.setStatus(CoverStatus.DRAFT);
+        }
+    }
+
     public boolean hasActiveProcessing(Long coverId){
         return mediaAssetRepository.existsByCover_IdAndMediaStatusIn(
                 coverId,
@@ -95,7 +129,6 @@ public class MediaService {
                 mediaAsset.getMediaStatus() == MediaStatus.QUEUED);
     }
 
-    @Transactional(rollbackOn = Exception.class)
     private void deleteMediaAsset(Cover cover, MediaAsset mediaAsset)
         throws IOException, MinioException{
         MediaType mediaType = mediaAsset.getMediaType();
@@ -116,5 +149,13 @@ public class MediaService {
             case AUDIO -> cover.setAudioHlsMasterObjectKey(null);
             case IMAGE -> cover.setThumbnailUrl(null);
         }
+    }
+
+    private boolean isMediaExists(Long coverId, String youtubeUrl){
+        return mediaAssetRepository.existsByCover_IdAndMediaTypeIn(
+                    coverId,
+                    EnumSet.of(MediaType.AUDIO, MediaType.VIDEO))
+                || youtubeUrl != null;
+
     }
 }

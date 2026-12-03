@@ -47,6 +47,11 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
             Collection<MediaStatus> statuses
     );
 
+    boolean existsByCover_IdAndMediaTypeIn(
+            Long coverId,
+            Collection<MediaType> mediaTypes
+    );
+
     boolean existsByCover_IdAndMediaTypeInAndMediaStatusNot(
             Long coverId,
             Collection<MediaType> mediaTypes,
