@@ -1,9 +1,7 @@
 package com.group.cover_hub.controller;
 
 import com.group.cover_hub.model.dto.request.CoverCreateRequest;
-import com.group.cover_hub.model.dto.request.CoverRequest;
 import com.group.cover_hub.model.dto.response.CoverCreateResponse;
-import com.group.cover_hub.model.dto.response.CoverResponse;
 import com.group.cover_hub.service.CoverService;
 import io.minio.errors.MinioException;
 import jakarta.validation.Valid;
@@ -14,7 +12,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/covers")

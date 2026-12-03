@@ -76,9 +76,10 @@ public class MinioStorageService {
                     file.getSize(),
                     file.getContentType()
             );
-            if(mediaType.equals(MediaType.VIDEO) || mediaType.equals(MediaType.AUDIO)){
+            mediaAsset.setMediaStatus(MediaStatus.UPLOADED);
+            if(mediaType.equals(MediaType.VIDEO)
+                    || mediaType.equals(MediaType.AUDIO)){
                 cover.setStatus(CoverStatus.UPLOADED);
-                mediaAsset.setMediaStatus(MediaStatus.UPLOADED);
                 coverRepository.save(cover);
             }
             mediaAssetRepository.save(mediaAsset);

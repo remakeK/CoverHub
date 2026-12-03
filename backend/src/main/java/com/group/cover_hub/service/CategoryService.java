@@ -13,7 +13,6 @@ import java.util.List;
 @Transactional
 public class CategoryService {
     private final CategoryRepository categoryRepository;
-    private final CrudLookupService lookup;
 
     @Transactional
     public List<CategoryResponse> getAll() {

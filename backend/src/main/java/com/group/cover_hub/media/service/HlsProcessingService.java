@@ -1,179 +1,172 @@
 package com.group.cover_hub.media.service;
 
-import com.group.cover_hub.exception.ResourceNotFoundException;
 import com.group.cover_hub.model.entity.Cover;
-import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.CoverStatus;
 import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
 import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
-import lombok.RequiredArgsConstructor;
+import com.group.cover_hub.service.CrudLookupService;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.Locale;
 import java.util.stream.Stream;
 
 @Service
-@RequiredArgsConstructor
 @Slf4j
-public class HlsProcessingService {
-    private final MediaAssetRepository mediaAssetRepository;
+public class HlsProcessingService extends MediaProcessingService {
     private final CoverRepository coverRepository;
-    private final MinioStorageService minioStorageService;
-    private final FfmpegService ffmpegService;
 
-    @Value("${app.media.temp-dir:/app/temp}")
-    private String tempDirectory;
+    public HlsProcessingService(
+            MediaAssetRepository mediaAssetRepository,
+            MinioStorageService minioStorageService,
+            FfmpegService ffmpegService,
+            CrudLookupService crudLookupService,
+            CoverRepository coverRepository
+    ) {
+        super(
+                mediaAssetRepository,
+                minioStorageService,
+                ffmpegService,
+                crudLookupService
+        );
+
+        this.coverRepository = coverRepository;
+    }
 
     @Async("hlsExecutor")
-    public void processMediaAsync(Long coverId, MediaType mediaType) {
-        try {
-            processMedia(coverId, mediaType);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            log.error("Обработка кавера {} была прервана", coverId, e);
+    public void processMediaAsync(
+            Long coverId,
+            MediaType mediaType
+    ) {
+        if (mediaType != MediaType.AUDIO
+                && mediaType != MediaType.VIDEO) {
 
-        } catch (Exception e) {
-            log.error("Ошибка обработки кавера {}", coverId, e);
-        }
-    }
-
-    private void processMedia(Long coverId, MediaType mediaType) throws IOException, InterruptedException {
-        if (mediaType != MediaType.AUDIO && mediaType != MediaType.VIDEO) {
             throw new IllegalArgumentException(
-                    "Unsupported media type for HLS processing: " + mediaType
+                    "Неподдерживаемый тип медиа для HLS"
             );
         }
 
-        Cover cover = coverRepository
-                .findById(coverId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Кавер не найден"
-                        )
-                );
+        processMedia(coverId, mediaType);
+    }
 
-        MediaAsset media = mediaAssetRepository
-                .findByCover_IdAndMediaType(coverId, mediaType)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Media " + mediaType + " not found for cover " + coverId
-                        )
-                );
+    @Override
+    protected void process(
+            Long coverId,
+            MediaType mediaType,
+            Path inputPath,
+            Path workDirectory
+    ) throws IOException, InterruptedException {
+
+        Cover cover = crudLookupService.findCover(coverId);
 
         cover.setStatus(CoverStatus.PROCESSING);
-        media.setMediaStatus(MediaStatus.PROCESSING);
         coverRepository.save(cover);
-        mediaAssetRepository.save(media);
 
-        String mediaTypeString = media.getMediaType().name().toLowerCase(Locale.ROOT);
+        String mediaTypeString =
+                mediaType.name().toLowerCase(Locale.ROOT);
 
-        Path workDirectory = null;
+        Path hlsDirectory = workDirectory
+                .resolve("hls")
+                .resolve(mediaTypeString);
 
-        try {
-            Path tempRoot = Paths.get(tempDirectory);
-            Files.createDirectories(tempRoot);
+        String hlsPrefix = "hls/"
+                + mediaTypeString
+                + "/"
+                + coverId;
 
-            workDirectory = Files.createTempDirectory(
-                    tempRoot,
-                    "cover-" + mediaTypeString + "-" + coverId + "-"
+        ffmpegService.processing(
+                inputPath,
+                hlsDirectory,
+                mediaTypeString
+        );
+
+        Path masterPlaylist =
+                hlsDirectory.resolve("master.m3u8");
+
+        if (!Files.isRegularFile(masterPlaylist)) {
+            throw new IOException(
+                    "FFmpeg не создал master.m3u8"
             );
+        }
 
-            Path hlsDirectory = workDirectory
-                    .resolve("hls")
-                    .resolve(mediaTypeString);
+        minioStorageService.deleteHls(coverId, mediaType);
 
-            String hlsCoverPrefix = "hls/"
-                    + mediaTypeString
-                    + "/"
-                    + coverId;
+        uploadHlsFiles(hlsDirectory, hlsPrefix);
 
-            Path inputPath = workDirectory.resolve(
-                    "input." + MediaValidator.getExtension(
-                            media.getOriginalFileName()
-                    )
-            );
+        String masterKey = hlsPrefix + "/master.m3u8";
 
-            try (InputStream inputStream =
-                         minioStorageService.downloadObject(media.getObjectKey())) {
-                Files.copy(
-                        inputStream,
-                        inputPath,
-                        StandardCopyOption.REPLACE_EXISTING
-                );
-            }
+        cover = crudLookupService.findCover(coverId);
 
-            ffmpegService.convertToHls(
-                    inputPath,
-                    hlsDirectory,
-                    mediaTypeString
-            );
+        switch (mediaType) {
+            case AUDIO ->
+                    cover.setAudioHlsMasterObjectKey(masterKey);
 
-            Path masterPlaylist = hlsDirectory.resolve("master.m3u8");
+            case VIDEO ->
+                    cover.setVideoHlsMasterObjectKey(masterKey);
 
-            if (!Files.isRegularFile(masterPlaylist)) {
-                throw new IOException("FFmpeg did not create master.m3u8");
-            }
-
-            cleanupHls(coverId, mediaType);
-            uploadHlsFiles(hlsDirectory, hlsCoverPrefix);
-
-            String masterKey = hlsCoverPrefix + "/master.m3u8";
-
-            switch (mediaType){
-                case AUDIO -> cover.setAudioHlsMasterObjectKey(masterKey);
-                case VIDEO -> cover.setVideoHlsMasterObjectKey(masterKey);
-            }
-
-            media.setMediaStatus(MediaStatus.PROCESSING_COMPLETED);
-            mediaAssetRepository.save(media);
-
-            boolean allProcessed =
-                    mediaAssetRepository.existsByCover_Id(coverId)
-                            && !mediaAssetRepository.existsByCover_IdAndMediaStatusNot(
-                            coverId,
-                            MediaStatus.PROCESSING_COMPLETED
+            default ->
+                    throw new IllegalArgumentException(
+                            "Неподдерживаемый тип медиа"
                     );
+        }
 
-            if(allProcessed){
-                cover.setStatus(CoverStatus.PROCESSING_COMPLETED);
-            }
+        coverRepository.save(cover);
+    }
+
+    @Override
+    protected void afterProcessing(
+            Long coverId,
+            MediaType mediaType
+    ) {
+        boolean hasUnprocessedMedia =
+                mediaAssetRepository.existsByCover_IdAndMediaTypeInAndMediaStatusNot(
+                                coverId,
+                                EnumSet.of(
+                                        MediaType.AUDIO,
+                                        MediaType.VIDEO
+                                ),
+                                MediaStatus.PROCESSING_COMPLETED
+                        );
+
+        if (!hasUnprocessedMedia) {
+            Cover cover = crudLookupService.findCover(coverId);
+
+            cover.setStatus(CoverStatus.PROCESSING_COMPLETED);
             coverRepository.save(cover);
-
-        } catch (IOException | RuntimeException e) {
-            media.setMediaStatus(MediaStatus.PROCESSING_FAILED);
-            mediaAssetRepository.save(media);
-            cleanupHls(coverId, mediaType);
-
-            throw e;
-
-        } catch (InterruptedException e) {
-            media.setMediaStatus(MediaStatus.PROCESSING_FAILED);
-            mediaAssetRepository.save(media);
-            Thread.currentThread().interrupt();
-            cleanupHls(coverId, mediaType);
-
-            throw e;
-
-        } finally {
-            deleteDirectory(workDirectory);
         }
     }
 
-    private void uploadHlsFiles(Path hlsDirectory, String hlsPrefix) throws IOException {
+    @Override
+    protected void onFailure(
+            Long coverId,
+            MediaType mediaType
+    ) {
+        try {
+            minioStorageService.deleteHls(coverId, mediaType);
+        } catch (IOException e) {
+            log.error(
+                    "Не удалось удалить HLS-файлы кавера {}",
+                    coverId,
+                    e
+            );
+        }
+    }
+
+    private void uploadHlsFiles(
+            Path hlsDirectory,
+            String hlsPrefix
+    ) throws IOException {
+
         try (Stream<Path> paths = Files.walk(hlsDirectory)) {
+
             for (Path file : paths
                     .filter(Files::isRegularFile)
                     .filter(MediaValidator::isHlsFile)
@@ -184,64 +177,33 @@ public class HlsProcessingService {
                         .toString()
                         .replace('\\', '/');
 
-                String objectKey = hlsPrefix + "/" + relativePath;
+                String objectKey =
+                        hlsPrefix + "/" + relativePath;
 
-                long fileSize = Files.size(file);
-                try (InputStream inputStream = Files.newInputStream(file)) {
-                    minioStorageService.uploadObject(
-                            objectKey,
-                            inputStream,
-                            fileSize,
-                            getContentType(file)
-                    );
-                }
+                minioStorageService.uploadObject(
+                        objectKey,
+                        Files.newInputStream(file),
+                        Files.size(file),
+                        getContentType(file)
+                );
             }
         }
     }
 
     private String getContentType(Path file) {
-        String name = file.getFileName().toString().toLowerCase();
+
+        String name = file.getFileName()
+                .toString()
+                .toLowerCase(Locale.ROOT);
+
         if (name.endsWith(".m3u8")) {
             return "application/vnd.apple.mpegurl";
         }
+
         if (name.endsWith(".ts")) {
             return "video/mp2t";
         }
+
         return "application/octet-stream";
-    }
-
-    private void deleteDirectory(Path directory) {
-
-        if (directory == null || !Files.exists(directory)) {
-            return;
-        }
-
-        try (Stream<Path> paths = Files.walk(directory)) {
-
-            for (Path path : paths
-                    .sorted(Comparator.reverseOrder())
-                    .toList()) {
-
-                Files.deleteIfExists(path);
-            }
-
-        } catch (IOException e) {
-            log.error(
-                "Failed to delete temporary directory: {}", directory, e
-        );
-        }
-    }
-
-    private void cleanupHls(Long coverId, MediaType mediaType) {
-        try {
-            minioStorageService.deleteHls(coverId, mediaType);
-        } catch (Exception e) {
-            log.error(
-                    "Failed to delete HLS files for cover {} and type {}",
-                    coverId,
-                    mediaType,
-                    e
-            );
-        }
     }
 }

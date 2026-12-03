@@ -4,7 +4,7 @@ import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import com.group.cover_hub.model.dto.response.ArtistResponse;
 import com.group.cover_hub.model.dto.response.PageResponse;
-import com.group.cover_hub.model.dto.response.TrackSearchResponse;
+import com.group.cover_hub.musicbrainz.dto.response.TrackSearchResponse;
 import com.group.cover_hub.musicbrainz.dto.other.SearchKey;
 import com.group.cover_hub.musicbrainz.dto.other.TrackKey;
 import com.group.cover_hub.musicbrainz.dto.other.MusicBrainzArtist;
@@ -13,6 +13,7 @@ import com.group.cover_hub.musicbrainz.dto.response.MusicBrainzSearchResponse;
 import com.group.cover_hub.musicbrainz.util.TrackTitleNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -23,10 +24,16 @@ import java.util.*;
 @Slf4j
 public class TrackSearchService {
     private final MusicBrainzService musicBrainzService;
+
+    @Value("${caffeine.max.size}")
+    private int maxSize;
+    @Value("${caffeine.duration-in-minute}")
+    private int duration;
+
     private final Cache<SearchKey, List<TrackSearchResponse>> searchCache =
             Caffeine.newBuilder()
-                    .maximumSize(1000)
-                    .expireAfterWrite(Duration.ofMinutes(15))
+                    .maximumSize(maxSize)
+                    .expireAfterWrite(Duration.ofMinutes(duration))
                     .build();
 
     public PageResponse<TrackSearchResponse> search(

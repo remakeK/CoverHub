@@ -1,6 +1,6 @@
 package com.group.cover_hub.media.controller;
 
-import com.group.cover_hub.media.service.HlsTaskService;
+import com.group.cover_hub.media.service.ProcessingTaskService;
 import com.group.cover_hub.media.service.MediaService;
 import com.group.cover_hub.media.service.MinioStorageService;
 import com.group.cover_hub.model.enums.MediaStatus;
@@ -26,7 +26,7 @@ import java.util.Map;
 public class MediaController {
     private final MinioStorageService storageService;
     private final MediaService mediaService;
-    private final HlsTaskService hlsTaskService;
+    private final ProcessingTaskService processingTaskService;
 
     @PostMapping("/{coverId}/all")
     public ResponseEntity<String> uploadAllMedia(
@@ -62,7 +62,10 @@ public class MediaController {
             @PathVariable Long coverId,
             @PathVariable String mediaType
     ) {
-        hlsTaskService.startProcessing(coverId, fromStringToEnum(mediaType));
+        processingTaskService.startProcessing(
+                coverId,
+                fromStringToEnum(mediaType)
+        );
 
         return ResponseEntity
                 .accepted()

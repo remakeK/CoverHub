@@ -15,12 +15,12 @@ import java.io.InputStream;
 import java.util.Locale;
 
 @RestController
-@RequestMapping("/api/covers")
+@RequestMapping("/api/covers/media")
 @RequiredArgsConstructor
 public class HlsController {
     private final StreamService streamService;
 
-    @GetMapping("/{coverId}/media/hls/{mediaType}/{*objectPath}")
+    @GetMapping("/{coverId}/hls/{mediaType}/{*objectPath}")
     public ResponseEntity<StreamingResponseBody> getHlsFile(
             @PathVariable Long coverId,
             @PathVariable String mediaType,

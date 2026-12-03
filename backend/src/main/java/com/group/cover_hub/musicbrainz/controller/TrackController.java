@@ -1,7 +1,7 @@
 package com.group.cover_hub.musicbrainz.controller;
 
 import com.group.cover_hub.model.dto.response.PageResponse;
-import com.group.cover_hub.model.dto.response.TrackSearchResponse;
+import com.group.cover_hub.musicbrainz.dto.response.TrackSearchResponse;
 import com.group.cover_hub.musicbrainz.dto.request.OriginalTrackRequest;
 import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
 import com.group.cover_hub.musicbrainz.service.OriginalTrackService;

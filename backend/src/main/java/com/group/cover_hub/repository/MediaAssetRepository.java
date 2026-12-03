@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.Optional;
 
 
@@ -38,6 +39,17 @@ public interface MediaAssetRepository extends JpaRepository<MediaAsset, Long> {
 
     boolean existsByCover_IdAndMediaStatusNot(
             Long coverId,
+            MediaStatus mediaStatus
+    );
+
+    boolean existsByCover_IdAndMediaStatusIn(
+            Long coverId,
+            Collection<MediaStatus> statuses
+    );
+
+    boolean existsByCover_IdAndMediaTypeInAndMediaStatusNot(
+            Long coverId,
+            Collection<MediaType> mediaTypes,
             MediaStatus mediaStatus
     );
 }

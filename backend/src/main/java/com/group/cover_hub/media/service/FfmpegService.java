@@ -9,14 +9,29 @@ import java.nio.file.Path;
 
 @Service
 public class FfmpegService {
-    public void convertToHls(Path inputPath, Path outputDirectory, String mediaType) throws IOException, InterruptedException {
+    public void processing(
+            Path inputPath,
+            Path outputPath,
+            String mediaType
+    ) throws IOException, InterruptedException {
+        Path outputDirectory = mediaType.equals("image")
+                ? outputPath.getParent()
+                : outputPath;
+
         Files.createDirectories(outputDirectory);
+
+        String suffix = "";
+        switch (mediaType){
+            case ("video") -> suffix = "video-to-hls.sh";
+            case ("audio") -> suffix = "audio-to-hls.sh";
+            case ("image") -> suffix = "image-to-thumbnail.sh";
+        }
 
         ProcessBuilder builder = new ProcessBuilder(
                 "bash",
-                "/app/scripts/convert-"+mediaType+"-to-hls.sh",
+                "/app/scripts/convert-"+suffix,
                 inputPath.toAbsolutePath().toString(),
-                outputDirectory.toAbsolutePath().toString()
+                outputPath.toAbsolutePath().toString()
         );
 
         builder.redirectErrorStream(true);
@@ -39,5 +54,4 @@ public class FfmpegService {
             throw e;
         }
     }
-
 }

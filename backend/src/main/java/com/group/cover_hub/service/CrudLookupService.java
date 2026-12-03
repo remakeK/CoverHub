@@ -52,10 +52,6 @@ public class CrudLookupService {
                 );
     }
 
-    public Cover cover(Long id) {
-        return coverRepository.findById(id).orElseThrow(() -> notFound("Cover", id));
-    }
-
     public ResponseStatusException notFound(String resource, Long id) {
         return new ResponseStatusException(HttpStatus.NOT_FOUND, resource + " with id " + id + " was not found");
     }

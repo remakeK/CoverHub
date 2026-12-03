@@ -20,7 +20,18 @@ public class AsyncConfig {
         executor.setThreadNamePrefix("hls-worker-");
 
         executor.initialize();
+        return executor;
+    }
 
+    @Bean("imageExecutor")
+    public Executor imageExecutor(){
+        ThreadPoolTaskExecutor executor = new ThreadPoolTaskExecutor();
+        executor.setCorePoolSize(1);
+        executor.setMaxPoolSize(2);
+        executor.setQueueCapacity(20);
+        executor.setThreadNamePrefix("image-worker-");
+
+        executor.initialize();
         return executor;
     }
 }

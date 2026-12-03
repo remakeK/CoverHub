@@ -15,7 +15,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.EnumSet;
 
 @Service
 @RequiredArgsConstructor
@@ -33,6 +35,12 @@ public class MediaService {
 
         MediaAsset mediaAsset = crudLookupService
                 .findMediaAssetByCoverIdAndMediaType(coverId, mediaType);
+
+        if(hasActiveProcessing(mediaAsset)){
+            throw new IllegalStateException(
+                    "Нельзя удалить медиафайл во время обработки"
+            );
+        }
 
         deleteMediaAsset(cover, mediaAsset);
 
@@ -60,16 +68,44 @@ public class MediaService {
                 );
     }
 
+    public InputStream getThumbnail(Long coverId) throws IOException {
+        Cover cover = crudLookupService.findCover(coverId);
+        coverAccessService.checkReadAccess(cover);
+
+        String thumbnailKey = cover.getThumbnailUrl();
+
+        if (thumbnailKey == null || thumbnailKey.isBlank()) {
+            throw new ResourceNotFoundException(
+                    "Превью кавера не найдено"
+            );
+        }
+
+        return minioStorageService.downloadObject(thumbnailKey);
+    }
+
+    public boolean hasActiveProcessing(Long coverId){
+        return mediaAssetRepository.existsByCover_IdAndMediaStatusIn(
+                coverId,
+                EnumSet.of(MediaStatus.PROCESSING, MediaStatus.QUEUED)
+        );
+    }
+
+    public boolean hasActiveProcessing(MediaAsset mediaAsset){
+        return (mediaAsset.getMediaStatus() == MediaStatus.PROCESSING ||
+                mediaAsset.getMediaStatus() == MediaStatus.QUEUED);
+    }
+
     @Transactional(rollbackOn = Exception.class)
     private void deleteMediaAsset(Cover cover, MediaAsset mediaAsset)
         throws IOException, MinioException{
         MediaType mediaType = mediaAsset.getMediaType();
 
-        if(mediaType != MediaType.IMAGE){
-            minioStorageService.deleteHls(
-                    cover.getId(),
-                    mediaType
-            );
+        if (mediaType == MediaType.IMAGE) {
+            if (cover.getThumbnailUrl() != null) {
+                minioStorageService.delete(cover.getThumbnailUrl());
+            }
+        } else {
+            minioStorageService.deleteHls(cover.getId(), mediaType);
         }
 
         minioStorageService.delete(mediaAsset.getObjectKey());

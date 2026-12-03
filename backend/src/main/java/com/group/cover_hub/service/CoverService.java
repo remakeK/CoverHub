@@ -78,8 +78,13 @@ public class CoverService {
             throws MinioException, IOException {
 
         Cover cover = crudLookupService.findCover(coverId);
-
         coverAccessService.checkOwnershipOrAdmin(cover);
+
+        if (mediaService.hasActiveProcessing(coverId)){
+            throw new IllegalStateException(
+                    "Нельзя удалять кавер во время обработки медиа."
+            );
+        }
 
         OriginalTrack originalTrack = cover.getOriginalTrack();
 

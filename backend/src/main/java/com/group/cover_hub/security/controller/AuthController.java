@@ -1,7 +1,7 @@
 package com.group.cover_hub.security.controller;
 
-import com.group.cover_hub.model.dto.request.LoginRequest;
-import com.group.cover_hub.model.dto.request.RegisterRequest;
+import com.group.cover_hub.security.dto.request.LoginRequest;
+import com.group.cover_hub.security.dto.request.RegisterRequest;
 import com.group.cover_hub.security.service.AuthService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +23,8 @@ public class AuthController {
             @RequestBody @Valid LoginRequest request
     ) {
         return authService.login(
-                request.getEmail(),
-                request.getPassword()
+                request.email(),
+                request.password()
         );
     }
 
