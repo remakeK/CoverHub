@@ -45,7 +45,7 @@ public class MediaService {
 
         deleteMediaAsset(cover, mediaAsset);
 
-        if (!isMediaExists(coverId, cover.getYoutubeUrl())) {
+        if (!hasMediaSource(cover)) {
             cover.setStatus(CoverStatus.DRAFT);
         }
     }
@@ -112,7 +112,7 @@ public class MediaService {
 
         cover.setYoutubeUrl(null);
 
-        if (!isMediaExists(coverId, cover.getYoutubeUrl())){
+        if (!hasMediaSource(cover)){
             cover.setStatus(CoverStatus.DRAFT);
         }
     }
@@ -151,11 +151,10 @@ public class MediaService {
         }
     }
 
-    private boolean isMediaExists(Long coverId, String youtubeUrl){
+    public boolean hasMediaSource(Cover cover){
         return mediaAssetRepository.existsByCover_IdAndMediaTypeIn(
-                    coverId,
-                    EnumSet.of(MediaType.AUDIO, MediaType.VIDEO))
-                || youtubeUrl != null;
-
+                    cover.getId(), EnumSet.of(MediaType.AUDIO, MediaType.VIDEO)
+                    )
+                || (cover.getYoutubeUrl() != null && !cover.getYoutubeUrl().isBlank());
     }
 }

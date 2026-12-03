@@ -1,10 +1,12 @@
 # Готовые эндпоинты
 
-Все защищённые эндпоинты требуют заголовок:
+Если не указано иное, эндпоинт требует заголовок:
 
 `Authorization: Bearer <accessToken>`
 
 ## Авторизация
+
+Эндпоинты авторизации доступны без access-токена.
 
 ### Регистрация
 1. `POST /api/auth/register`
@@ -12,7 +14,7 @@
 #### Входные данные
 1. `name` — имя пользователя
 2. `email` — почта пользователя
-3. `password` — пароль, не менее 8 символов
+3. `password` — пароль длиной не менее 8 символов
 
 #### Ответ
 1. `201 Created` — строка с сообщением об успешной регистрации
@@ -48,19 +50,22 @@
 ## Пользователь
 
 ### Эндпоинты
-1. `GET /api/users/all` — список всех пользователей, доступен только администратору
-2. `GET /api/users/{id}` — профиль пользователя
+1. `GET /api/users/all` — список всех пользователей
+
+Эндпоинт доступен только пользователю с ролью `ROLE_ADMIN`.
 
 #### Входные данные
-1. `id` — идентификатор пользователя для получения профиля
+Эндпоинт не принимает входных параметров.
 
 #### Ответ
-1. `GET /api/users/{id}` возвращает `id`, `photoLink`, `name`, `description`, `createdAt`
+Список пользователей.
 
 ## Категория
 
 ### Эндпоинты
 1. `GET /api/categories`
+
+Эндпоинт доступен без access-токена.
 
 #### Входные данные
 Эндпоинт не принимает входных параметров.
@@ -73,20 +78,33 @@
 
 ## Кавер
 
-### Создание
-1. `POST /api/covers`
+### Создание черновика
+1. `POST /api/covers/draft`
 
 #### Входные данные
-1. `title` — название кавера, обязательное поле, до 128 символов
-2. `description` — описание кавера, необязательное поле
-3. `originalTrackId` — id оригинальной композиции, обязательное поле
-4. `categoryId` — id категории, обязательное поле
-5. `youtubeUrl` — ссылка на YouTube, необязательное поле
+1. `title` — обязательное название кавера, до 128 символов
+2. `description` — необязательное описание
+3. `originalTrackId` — обязательный id оригинальной композиции
+4. `categoryId` — обязательный id категории
+5. `youtubeUrl` — необязательная ссылка на YouTube
 
 Автор кавера определяется по access-токену.
 
 #### Ответ
-1. `201 Created` — `id`, `title`, `originalTrackId`, `status`, `createdAt`
+1. `201 Created` — объект с полями `id`, `title`, `originalTrackId`, `status`, `createdAt`
+
+### Публикация
+1. `POST /api/covers/{coverId}/publish`
+
+#### Входные данные
+1. `coverId` — id кавера
+
+Публикация доступна автору кавера или администратору. Кавер должен содержать
+хотя бы один источник воспроизведения; все загруженные медиафайлы должны быть
+обработаны.
+
+#### Ответ
+1. `200 OK` — строка с сообщением об успешной публикации
 
 ### Удаление
 1. `DELETE /api/covers/{coverId}`
@@ -94,67 +112,11 @@
 #### Входные данные
 1. `coverId` — id кавера
 
-Удаление доступно автору кавера или администратору.
+Удаление доступно автору кавера или администратору. Кавер нельзя удалить во
+время обработки медиафайлов.
 
 #### Ответ
 1. `204 No Content`
-
-## Исполнитель кавера
-
-### Эндпоинты
-1. `GET /api/performers`
-2. `GET /api/performers/{id}`
-3. `POST /api/performers`
-4. `PUT /api/performers/{id}`
-5. `DELETE /api/performers/{id}`
-
-#### Входные данные
-1. `id` — id исполнителя для получения, изменения или удаления
-2. `coverId` — id кавера, обязательное поле для создания и изменения
-3. `userId` — id пользователя-исполнителя, необязательное поле
-4. `name` — имя исполнителя, необязательное поле
-
-#### Ответ
-Объект с полями `id`, `coverId`, `userId`, `name`. Создание возвращает
-`201 Created`, удаление — `204 No Content`.
-
-## Комментарий к каверу
-
-### Эндпоинты
-1. `GET /api/comments`
-2. `GET /api/comments/{id}`
-3. `POST /api/comments`
-4. `PUT /api/comments/{id}`
-5. `DELETE /api/comments/{id}`
-
-#### Входные данные
-1. `id` — id комментария для получения, изменения или удаления
-2. `text` — текст комментария, обязательное поле
-3. `coverId` — id кавера, обязательное поле
-4. `userId` — id автора комментария, обязательное поле
-
-#### Ответ
-Объект с полями `id`, `text`, `createdAt`, `coverId`, `userId`. Создание
-возвращает `201 Created`, удаление — `204 No Content`.
-
-## Оценка кавера
-
-### Эндпоинты
-1. `GET /api/ratings`
-2. `GET /api/ratings/{id}`
-3. `POST /api/ratings`
-4. `PUT /api/ratings/{id}`
-5. `DELETE /api/ratings/{id}`
-
-#### Входные данные
-1. `id` — id оценки для получения, изменения или удаления
-2. `rating` — булево значение оценки, обязательное поле
-3. `coverId` — id кавера, обязательное поле
-4. `userId` — id пользователя, обязательное поле
-
-#### Ответ
-Объект с полями `id`, `rating`, `coverId`, `userId`. Создание возвращает
-`201 Created`, удаление — `204 No Content`.
 
 ## Медиафайлы кавера
 
@@ -183,15 +145,36 @@
 #### Ответ
 1. `201 Created` — строка с результатом загрузки
 
-### Запуск HLS-обработки
+### Запуск обработки
 1. `POST /api/covers/media/{coverId}/{mediaType}/process`
 
 #### Входные данные
 1. `coverId` — id кавера
-2. `mediaType` — `VIDEO` или `AUDIO`
+2. `mediaType` — `VIDEO`, `AUDIO` или `IMAGE`
+
+Видео и аудио преобразуются в HLS. Изображение преобразуется в превью WebP.
 
 #### Ответ
-1. `202 Accepted` — JSON с полем `message`
+1. `202 Accepted` — строка `Задача обработки принята`
+
+### Установка YouTube-ссылки
+1. `PUT /api/covers/media/{coverId}/youtube`
+
+#### Входные данные
+1. `coverId` — id кавера
+2. `youtubeUrl` — обязательный query-параметр со ссылкой на YouTube
+
+#### Ответ
+1. `200 OK` — строка с сообщением об обновлении ссылки
+
+### Удаление YouTube-ссылки
+1. `DELETE /api/covers/media/{coverId}/youtube`
+
+#### Входные данные
+1. `coverId` — id кавера
+
+#### Ответ
+1. `204 No Content`
 
 ### Удаление медиафайла
 1. `DELETE /api/covers/media/{coverId}/{mediaType}`
@@ -225,7 +208,7 @@ JSON с полем `status`: `DRAFT`, `UPLOADED`, `QUEUED`, `PROCESSING`,
 `PROCESSING_FAILED` или `PROCESSING_COMPLETED`.
 
 ### HLS-поток
-1. `GET /api/covers/{coverId}/media/hls/{mediaType}/{objectPath}`
+1. `GET /api/covers/media/{coverId}/hls/{mediaType}/{objectPath}`
 
 #### Входные данные
 1. `coverId` — id кавера
@@ -237,6 +220,8 @@ JSON с полем `status`: `DRAFT`, `UPLOADED`, `QUEUED`, `PROCESSING`,
 или `video/mp2t` для `.ts`.
 
 ## Оригинальная композиция и MusicBrainz
+
+Эндпоинты MusicBrainz доступны без access-токена.
 
 ### Поиск композиций
 1. `GET /api/tracks/search`
@@ -294,14 +279,11 @@ JSON-тело запроса:
 4. `status` — `EMPTY` или `INUSE`
 5. `originalArtist` — оригинальный артист
 
-Оригинальная композиция уникальна в паре с артистом по полям
-`originalArtist` и `normalizedTitle`.
-
 ## Кавер
 1. `id`
 2. `title` — название, до 128 символов
 3. `description` — описание, до 255 символов
-4. `thumbnailUrl` — ссылка на изображение, может быть `null`
+4. `thumbnailUrl` — ключ превью WebP, может быть `null`
 5. `videoHlsMasterObjectKey` — ключ HLS master playlist для видео, может быть `null`
 6. `audioHlsMasterObjectKey` — ключ HLS master playlist для аудио, может быть `null`
 7. `youtubeUrl` — ссылка на YouTube, может быть `null`
@@ -315,7 +297,7 @@ JSON-тело запроса:
 1. `id`
 2. `mediaType` — `VIDEO`, `AUDIO` или `IMAGE`
 3. `mediaStatus` — статус загрузки и обработки
-4. `objectKey` — ключ объекта в MinIO
+4. `objectKey` — ключ исходного объекта в MinIO
 5. `originalFileName` — исходное имя файла
 6. `mimeType` — MIME-тип
 7. `fileSize` — размер файла в байтах
