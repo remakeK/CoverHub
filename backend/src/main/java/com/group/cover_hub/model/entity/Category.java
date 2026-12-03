@@ -20,7 +20,7 @@ public class Category {
     private Long id;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private CategoryTitle categoryTitle;
 
     @OneToMany(mappedBy = "category")

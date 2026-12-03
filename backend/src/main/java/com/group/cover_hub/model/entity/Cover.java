@@ -23,6 +23,9 @@ public class Cover {
     @Column(nullable = false, length = 128)
     private String title;
 
+    @Column(length = 255)
+    private String description;
+
     @Column
     private String thumbnailUrl;
 
@@ -36,7 +39,7 @@ public class Cover {
     private String youtubeUrl;
 
     @Enumerated(EnumType.STRING)
-    //@Column(nullable = false)
+    @Column(nullable = false)
     private CoverStatus status;
 
     @Column(nullable = false)
@@ -44,15 +47,15 @@ public class Cover {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "creator_id", nullable = false)
-    private User user;
+    private User creator;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "original_song_id", nullable = false)
-    private OriginalSong originalSong;
+    @JoinColumn(name = "original_track_id", nullable = false)
+    private OriginalTrack originalTrack;
 
     @OneToMany(mappedBy = "cover")
     private List<CoverPerformer> coverPerformers = new ArrayList<>();

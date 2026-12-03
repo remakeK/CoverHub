@@ -84,6 +84,7 @@ public class JwtService {
         }
         return claims.getSubject();
     }
+
     public String extractUsernameFromRefreshToken(String token){
         Claims claims = parseToken(token);
         if (!"refresh".equals(claims.get("type", String.class))){

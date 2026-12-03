@@ -1,45 +1,55 @@
 package com.group.cover_hub.controller;
 
-import com.group.cover_hub.model.dto.request.CoverRequest;
-import com.group.cover_hub.model.dto.response.CoverResponse;
+import com.group.cover_hub.model.dto.request.CoverCreateRequest;
+import com.group.cover_hub.model.dto.response.CoverCreateResponse;
 import com.group.cover_hub.service.CoverService;
+import com.group.cover_hub.service.CoverStatusService;
+import io.minio.errors.MinioException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
+import java.io.IOException;
 
 @RestController
 @RequestMapping("/api/covers")
 @RequiredArgsConstructor
 public class CoverController {
     private final CoverService coverService;
+    private final CoverStatusService coverStatusService;
 
-    @GetMapping
-    public List<CoverResponse> getAll() {
-        return coverService.getAll();
+    @PostMapping("/draft")
+    public ResponseEntity<CoverCreateResponse> createCover(
+            @Valid @RequestBody CoverCreateRequest request
+            ){
+        CoverCreateResponse response = coverService.create(request);
+
+        return ResponseEntity
+                .status(HttpStatus.CREATED)
+                .body(response);
     }
 
-    @GetMapping("/{id}")
-    public CoverResponse getById(@PathVariable Long id) {
-        return coverService.getById(id);
+    @PostMapping("/{coverId}/publish")
+    public ResponseEntity<String> publishCover(@PathVariable Long coverId){
+        coverStatusService.publishCover(coverId);
+
+        return ResponseEntity
+                .status(HttpStatus.OK)
+                .body("Кавер успешно опубликован.");
     }
 
-    @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public CoverResponse create(@Valid @RequestBody CoverRequest request) {
-        return coverService.create(request);
-    }
+    @DeleteMapping("/{coverId}")
+    public ResponseEntity<Void> delete(@PathVariable Long coverId){
+        try {
+            coverService.delete(coverId);
+        } catch (MinioException | IOException e) {
+            throw new RuntimeException(
+                    "Ошибка при удалении кавера"
+            );
+        }
 
-    @PutMapping("/{id}")
-    public CoverResponse update(@PathVariable Long id, @Valid @RequestBody CoverRequest request) {
-        return coverService.update(id, request);
-    }
-
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable Long id) {
-        coverService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

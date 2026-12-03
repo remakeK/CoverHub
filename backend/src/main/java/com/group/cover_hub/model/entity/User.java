@@ -42,7 +42,7 @@ public class User {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @OneToMany(mappedBy = "user")
+    @OneToMany(mappedBy = "creator")
     private List<Cover> covers = new ArrayList<>();
 
     @OneToMany(mappedBy = "user")

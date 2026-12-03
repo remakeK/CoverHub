@@ -1,6 +1,6 @@
 package com.group.cover_hub.security.service;
 
-import com.group.cover_hub.model.dto.request.RegisterRequest;
+import com.group.cover_hub.security.dto.request.RegisterRequest;
 import com.group.cover_hub.model.entity.RefreshSession;
 import com.group.cover_hub.model.entity.User;
 import com.group.cover_hub.model.enums.UserRole;
@@ -52,6 +52,7 @@ public class AuthService {
                         "User not found"
                 )
         );
+
         String accessToken = jwtService.generateAccessToken(username);
         String refreshToken = jwtService.generateRefreshToken(username);
         RefreshSession session = new RefreshSession();
@@ -163,16 +164,16 @@ public class AuthService {
     }
 
     public void register(RegisterRequest request){
-        if(userRepository.findByEmail(request.getEmail()).isPresent()){
+        if(userRepository.findByEmail(request.email()).isPresent()){
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "Пользователь с такой почтой уже зарегистрирован."
             );
         }
 
         User user = new User();
-        user.setName(request.getName());
-        user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setName(request.name());
+        user.setEmail(request.email());
+        user.setPassword(passwordEncoder.encode(request.password()));
         user.setRole(UserRole.ROLE_USER);
         user.setCreatedAt(LocalDateTime.now());
 

@@ -5,6 +5,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import com.group.cover_hub.model.entity.User;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.stereotype.Component;
 
 import java.util.Collection;
 import java.util.List;
@@ -28,6 +29,14 @@ public class CustomUserDetails implements UserDetails {
     @Override
     public String getUsername(){
         return user.getEmail();
+    }
+
+    public User getUser(){
+        return user;
+    }
+
+    public Long getId(){
+        return user.getId();
     }
 
     @Override

@@ -13,11 +13,13 @@ WORKDIR /app
 COPY --from=builder /app/build/libs/*.jar app.jar
 COPY --from=builder /app/scripts/convert-video-to-hls.sh /app/scripts/convert-video-to-hls.sh
 COPY --from=builder /app/scripts/convert-audio-to-hls.sh /app/scripts/convert-audio-to-hls.sh
+COPY --from=builder /app/scripts/convert-image-to-thumbnail.sh /app/scripts/convert-image-to-thumbnail.sh
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
     && chmod +x /app/scripts/convert-video-to-hls.sh \
     && chmod +x /app/scripts/convert-audio-to-hls.sh \
+    && chmod +x /app/scripts/convert-image-to-thumbnail.sh \
     && rm -rf /var/lib/apt/lists/*
 
 EXPOSE 8080
