@@ -25,16 +25,7 @@ import java.util.*;
 public class TrackSearchService {
     private final MusicBrainzService musicBrainzService;
 
-    @Value("${caffeine.max.size}")
-    private int maxSize;
-    @Value("${caffeine.duration-in-minute}")
-    private int duration;
-
-    private final Cache<SearchKey, List<TrackSearchResponse>> searchCache =
-            Caffeine.newBuilder()
-                    .maximumSize(maxSize)
-                    .expireAfterWrite(Duration.ofMinutes(duration))
-                    .build();
+    private final Cache<SearchKey, List<TrackSearchResponse>> searchCache;
 
     public PageResponse<TrackSearchResponse> search(
             String title,
