@@ -1,10 +1,11 @@
+import { Link } from 'react-router'
 import { formatNumber } from '../../utils/formatNumber'
 
 export default function CoverCard({ cover }) {
   return (
     <article className="cover-card">
       <div className="cover-art"><span>{cover.format}</span></div>
-      <h2>{cover.title}</h2>
+      <h2><Link to={'/covers/' + cover.id}>{cover.title}</Link></h2>
       <p>{cover.artist}</p>
       <div className="cover-stats">
         <span className="cover-likes" aria-label={'Оценки: ' + cover.likes}>
