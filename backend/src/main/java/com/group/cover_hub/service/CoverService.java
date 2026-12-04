@@ -1,6 +1,7 @@
 package com.group.cover_hub.service;
 
 import com.group.cover_hub.exception.ResourceAlreadyExistsException;
+import com.group.cover_hub.exception.ResourceConflictException;
 import com.group.cover_hub.media.service.MediaService;
 import com.group.cover_hub.model.dto.request.CoverCreateRequest;
 import com.group.cover_hub.model.dto.response.CoverCreateResponse;
@@ -43,9 +44,11 @@ public class CoverService {
         Category category = crudLookupService
                 .findCategory(request.categoryId());
 
-        if(checkIfExists(title, originalTrack, creator.getId())){
+        if (checkIfExists(title, originalTrack, creator.getId())) {
             throw new ResourceAlreadyExistsException(
-                    "Кавер с таким названием уже существует"
+                    "title",
+                    "COVER_ALREADY_EXISTS",
+                    "У вас уже есть кавер с таким названием на этот трек"
             );
         }
 
@@ -57,7 +60,6 @@ public class CoverService {
         cover.setOriginalTrack(originalTrack);
         cover.setCategory(category);
         cover.setCreatedAt(LocalDateTime.now());
-        cover.setYoutubeUrl(request.youtubeUrl());
         cover.setStatus(CoverStatus.DRAFT);
 
         Cover savedCover = coverRepository.save(cover);
@@ -80,9 +82,10 @@ public class CoverService {
         Cover cover = crudLookupService.findCover(coverId);
         coverAccessService.checkOwnershipOrAdmin(cover);
 
-        if (mediaService.hasActiveProcessing(coverId)){
-            throw new IllegalStateException(
-                    "Нельзя удалять кавер во время обработки медиа."
+        if (mediaService.hasActiveProcessing(coverId)) {
+            throw new ResourceConflictException(
+                    "MEDIA_PROCESSING_ACTIVE",
+                    "Нельзя удалять кавер во время обработки медиа"
             );
         }
 

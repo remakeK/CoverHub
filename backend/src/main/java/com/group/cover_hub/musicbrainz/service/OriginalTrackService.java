@@ -1,6 +1,5 @@
 package com.group.cover_hub.musicbrainz.service;
 
-import com.group.cover_hub.exception.ResourceNotFoundException;
 import com.group.cover_hub.model.dto.response.ArtistResponse;
 import com.group.cover_hub.model.entity.OriginalArtist;
 import com.group.cover_hub.model.entity.OriginalTrack;
@@ -10,6 +9,7 @@ import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
 import com.group.cover_hub.musicbrainz.util.TrackTitleNormalizer;
 import com.group.cover_hub.repository.OriginalArtistRepository;
 import com.group.cover_hub.repository.OriginalTrackRepository;
+import com.group.cover_hub.service.CrudLookupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 public class OriginalTrackService {
     private final OriginalArtistRepository originalArtistRepository;
     private final OriginalTrackRepository originalTrackRepository;
+    private final CrudLookupService crudLookupService;
 
     @Transactional
     public OriginalTrackResponse getTrackInfo(OriginalTrackRequest request){
@@ -63,15 +64,8 @@ public class OriginalTrackService {
     }
 
     @Transactional
-    public OriginalTrackResponse getById(Long id){
-        OriginalTrack track = originalTrackRepository
-                .findById(id)
-                .orElseThrow(
-                        () -> new ResourceNotFoundException(
-                                "Композиция не найдена: " + id
-                        )
-                );
-
+    public OriginalTrackResponse getById(Long id) {
+        OriginalTrack track = crudLookupService.findOriginalTrack(id);
         return toResponse(track);
     }
 

@@ -1,7 +1,7 @@
 package com.group.cover_hub.musicbrainz.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.github.benmanes.caffeine.cache.Caffeine;
+import com.group.cover_hub.exception.InvalidArgumentException;
 import com.group.cover_hub.model.dto.response.ArtistResponse;
 import com.group.cover_hub.model.dto.response.PageResponse;
 import com.group.cover_hub.musicbrainz.dto.response.TrackSearchResponse;
@@ -13,7 +13,6 @@ import com.group.cover_hub.musicbrainz.dto.response.MusicBrainzSearchResponse;
 import com.group.cover_hub.musicbrainz.util.TrackTitleNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -33,9 +32,19 @@ public class TrackSearchService {
             int page,
             int size
     ){
-        if (page < 0 || size < 1 || size > 100){
-            throw new IllegalArgumentException(
-                    "Некорректные параметры пагинации"
+        if (page < 0) {
+            throw new InvalidArgumentException(
+                    "page",
+                    "INVALID_PAGE",
+                    "Номер страницы не может быть отрицательным"
+            );
+        }
+
+        if (size < 1 || size > 100) {
+            throw new InvalidArgumentException(
+                    "size",
+                    "INVALID_PAGE_SIZE",
+                    "Размер страницы должен быть от 1 до 100"
             );
         }
 

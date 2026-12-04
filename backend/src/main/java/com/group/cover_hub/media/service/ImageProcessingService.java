@@ -57,7 +57,7 @@ public class ImageProcessingService extends MediaProcessingService {
         if (!Files.isRegularFile(outputPath)
                 || Files.size(outputPath) == 0) {
 
-            throw new IOException(
+            throw new IllegalStateException(
                     "FFmpeg не создал изображение"
             );
         }

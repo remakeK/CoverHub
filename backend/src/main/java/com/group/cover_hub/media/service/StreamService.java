@@ -1,5 +1,6 @@
 package com.group.cover_hub.media.service;
 
+import com.group.cover_hub.exception.InvalidArgumentException;
 import com.group.cover_hub.model.dto.response.HlsFileResponse;
 import com.group.cover_hub.model.enums.MediaType;
 import com.group.cover_hub.security.service.CoverAccessService;
@@ -28,8 +29,9 @@ public class StreamService {
         if (mediaType != MediaType.AUDIO
                 && mediaType != MediaType.VIDEO) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw new InvalidArgumentException(
+                    "mediaType",
+                    "INVALID_HLS_MEDIA_TYPE",
                     "Неподдерживаемый тип медиа для HLS"
             );
         }
@@ -48,8 +50,9 @@ public class StreamService {
                 || relativePath.contains("/./")
                 || relativePath.contains("/..")) {
 
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+            throw new InvalidArgumentException(
+                    "objectPath",
+                    "INVALID_HLS_PATH",
                     "Некорректный путь к HLS-файлу"
             );
         }
@@ -63,22 +66,13 @@ public class StreamService {
 
         String contentType = getContentType(relativePath);
 
-        try {
-            InputStream inputStream =
-                    minioStorageService.downloadObject(objectKey);
+        InputStream inputStream =
+                minioStorageService.downloadObject(objectKey);
 
-            return new HlsFileResponse(
-                    inputStream,
-                    contentType
-            );
-
-        } catch (IOException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Не удалось получить HLS-файл",
-                    e
-            );
-        }
+        return new HlsFileResponse(
+                inputStream,
+                contentType
+        );
     }
 
     private String getContentType(String path) {
@@ -88,8 +82,9 @@ public class StreamService {
         return switch (extension) {
             case "m3u8" -> "application/vnd.apple.mpegurl";
             case "ts" -> "video/mp2t";
-            default -> throw new ResponseStatusException(
-                    HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+            default -> throw new InvalidArgumentException(
+                    "objectPath",
+                    "INVALID_HLS_FILE_TYPE",
                     "Неподдерживаемый тип HLS-файла"
             );
         };

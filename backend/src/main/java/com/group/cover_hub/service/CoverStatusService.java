@@ -1,5 +1,7 @@
 package com.group.cover_hub.service;
 
+import com.group.cover_hub.exception.ResourceAlreadyHandled;
+import com.group.cover_hub.exception.ResourceConflictException;
 import com.group.cover_hub.media.service.MediaService;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.enums.CoverStatus;
@@ -8,9 +10,7 @@ import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -27,15 +27,15 @@ public class CoverStatusService {
         coverAccessService.checkOwnershipOrAdmin(cover);
 
         if (cover.getStatus() == CoverStatus.PUBLISHED) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new ResourceAlreadyHandled(
+                    "COVER_ALREADY_PUBLISHED",
                     "Данный кавер уже опубликован"
             );
         }
 
         if (!mediaService.hasMediaSource(cover)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new ResourceConflictException(
+                    "MEDIA_SOURCE_REQUIRED",
                     "Кавер не содержит источников воспроизведения"
             );
         }
@@ -43,8 +43,8 @@ public class CoverStatusService {
         if (mediaAssetRepository.existsByCover_IdAndMediaStatusNot(
                 coverId, MediaStatus.PROCESSING_COMPLETED
         )) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new ResourceConflictException(
+                    "MEDIA_NOT_PROCESSED",
                     "Есть необработанное медиа, публикация невозможна"
             );
         }

@@ -34,14 +34,18 @@ public class ProcessingTaskService {
 
         MediaStatus previousStatus = media.getMediaStatus();
 
-        if (previousStatus == MediaStatus.PROCESSING || previousStatus == MediaStatus.QUEUED) {
+        if (previousStatus == MediaStatus.PROCESSING
+                || previousStatus == MediaStatus.QUEUED) {
+
             throw new ResourceAlreadyHandled(
+                    "MEDIA_PROCESSING_ACTIVE",
                     "Медиа уже находится в обработке"
             );
         }
 
-        if (previousStatus == MediaStatus.PROCESSING_COMPLETED){
+        if (previousStatus == MediaStatus.PROCESSING_COMPLETED) {
             throw new ResourceAlreadyHandled(
+                    "MEDIA_ALREADY_PROCESSED",
                     "Данное медиа уже обработано"
             );
         }

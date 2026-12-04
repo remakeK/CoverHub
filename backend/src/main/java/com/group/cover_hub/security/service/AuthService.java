@@ -1,5 +1,7 @@
 package com.group.cover_hub.security.service;
 
+import com.group.cover_hub.exception.ResourceAlreadyExistsException;
+import com.group.cover_hub.exception.UnauthorizedException;
 import com.group.cover_hub.security.dto.request.RegisterRequest;
 import com.group.cover_hub.model.entity.RefreshSession;
 import com.group.cover_hub.model.entity.User;
@@ -8,7 +10,6 @@ import com.group.cover_hub.repository.RefreshSessionRepository;
 import com.group.cover_hub.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -16,7 +17,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.Map;
@@ -39,18 +39,18 @@ public class AuthService {
                     new UsernamePasswordAuthenticationToken(email, password)
             );
         } catch (BadCredentialsException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
+            throw new UnauthorizedException(
+                    "INVALID_CREDENTIALS",
                     "Неверный email или пароль"
             );
         }
 
         String username = authentication.getName();
-        User user = userRepository.findByEmail(username).orElseThrow(
-                () -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED,
-                        "User not found"
-                )
+        User user = userRepository.findByEmail(username).
+                orElseThrow(() -> new UnauthorizedException(
+                "INVALID_CREDENTIALS",
+                "Неверный email или пароль"
+            )
         );
 
         String accessToken = jwtService.generateAccessToken(username);
@@ -74,39 +74,9 @@ public class AuthService {
 
     @Transactional
     public void logout(Map<String, String> tokens) {
-        String refreshToken = tokens.get("refreshToken");
-
-        if (refreshToken == null || !jwtService.isValidRefreshToken(refreshToken)) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid refresh token"
-            );
-        }
-
-        String tokenHash = jwtService.hashToken(refreshToken);
-        RefreshSession session = refreshSessionRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "Invalid refresh token"
-                        )
-                );
-
-        if (session.isRevoked()) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Session already revoked"
-            );
-        }
-
-        String username = jwtService.extractUsernameFromRefreshToken(refreshToken);
-
-        if (!session.getUser().getEmail().equals(username)) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid refresh token"
-            );
-        }
+        RefreshSession session = validateRefreshSession(
+                tokens.get("refreshToken")
+        );
 
         session.setRevoked(true);
         refreshSessionRepository.save(session);
@@ -114,47 +84,27 @@ public class AuthService {
 
 
     @Transactional
-    public ResponseEntity<Map<String, String>> refresh(Map<String, String> tokens) {
-        String refreshToken = tokens.get("refreshToken");
+    public ResponseEntity<Map<String, String>> refresh(
+            Map<String, String> tokens
+    ) {
+        RefreshSession session = validateRefreshSession(
+                tokens.get("refreshToken")
+        );
 
-        if (refreshToken == null || !jwtService.isValidRefreshToken(refreshToken)) {
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid refresh token"
-            );
-        }
+        String username = session.getUser().getEmail();
 
-        String username = jwtService.extractUsernameFromRefreshToken(refreshToken);
-        if (userRepository.findByEmail(username).isEmpty()){
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "User not found"
-                    );
-        }
-        String tokenHash = jwtService.hashToken(refreshToken);
-        RefreshSession session = refreshSessionRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.UNAUTHORIZED,
-                                "Invalid refresh token"
-                        ));
-        if (session.isRevoked() || !session.getExpiresAt().isAfter(LocalDateTime.now())){
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Refresh session expired or revoked"
-            );
-        }
-        if (!session.getUser().getEmail().equals(username)){
-            throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Invalid refresh token"
-            );
-        }
+        String newAccessToken =
+                jwtService.generateAccessToken(username);
 
-        String newAccessToken = jwtService.generateAccessToken(username);
-        String newRefreshToken = jwtService.generateRefreshToken(username);
-        session.setTokenHash(jwtService.hashToken(newRefreshToken));
+        String newRefreshToken =
+                jwtService.generateRefreshToken(username);
+
+        session.setTokenHash(
+                jwtService.hashToken(newRefreshToken)
+        );
+
         session.setExpiresAt(LocalDateTime.now().plusDays(7));
+
         refreshSessionRepository.save(session);
 
         return ResponseEntity.ok(Map.of(
@@ -165,8 +115,8 @@ public class AuthService {
 
     public void register(RegisterRequest request){
         if(userRepository.findByEmail(request.email()).isPresent()){
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Пользователь с такой почтой уже зарегистрирован."
+            throw new ResourceAlreadyExistsException(
+                    "email", "EMAIL_ALREADY_EXISTS", "Пользователь с такой почтой уже зарегистрирован"
             );
         }
 
@@ -183,6 +133,52 @@ public class AuthService {
                 "REGISTER SAVED: id=" + savedUser.getId()
                         + ", email=" + savedUser.getEmail()
         );
+    }
+
+    private RefreshSession validateRefreshSession(String refreshToken) {
+        if (refreshToken == null ||
+                !jwtService.isValidRefreshToken(refreshToken)) {
+
+            throw new UnauthorizedException(
+                    "INVALID_REFRESH_TOKEN",
+                    "Недействительный refresh token"
+            );
+        }
+
+        String tokenHash = jwtService.hashToken(refreshToken);
+
+        RefreshSession session = refreshSessionRepository
+                .findByTokenHash(tokenHash)
+                .orElseThrow(() -> new UnauthorizedException(
+                        "INVALID_REFRESH_TOKEN",
+                        "Недействительный refresh token"
+                ));
+
+        if (session.isRevoked()) {
+            throw new UnauthorizedException(
+                    "REFRESH_SESSION_REVOKED",
+                    "Сессия была отозвана"
+            );
+        }
+
+        if (!session.getExpiresAt().isAfter(LocalDateTime.now())) {
+            throw new UnauthorizedException(
+                    "REFRESH_SESSION_EXPIRED",
+                    "Срок действия сессии истёк"
+            );
+        }
+
+        String username = jwtService
+                .extractUsernameFromRefreshToken(refreshToken);
+
+        if (!session.getUser().getEmail().equals(username)) {
+            throw new UnauthorizedException(
+                    "INVALID_REFRESH_TOKEN",
+                    "Недействительный refresh token"
+            );
+        }
+
+        return session;
     }
 
 }

@@ -1,5 +1,6 @@
 package com.group.cover_hub.media.service;
 
+import com.group.cover_hub.exception.ResourceConflictException;
 import com.group.cover_hub.exception.ResourceNotFoundException;
 import com.group.cover_hub.media.util.YoutubeUrlValidator;
 import com.group.cover_hub.model.entity.Cover;
@@ -10,12 +11,10 @@ import com.group.cover_hub.model.enums.MediaType;
 import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
 import com.group.cover_hub.service.CrudLookupService;
-import io.minio.errors.MinioException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -29,7 +28,7 @@ public class MediaService {
     private final CrudLookupService crudLookupService;
 
     @Transactional
-    public void delete(Long coverId, MediaType mediaType) throws IOException, MinioException {
+    public void delete(Long coverId, MediaType mediaType) {
         Cover cover = crudLookupService.findCover(coverId);
 
         coverAccessService.checkOwnershipOrAdmin(cover);
@@ -37,8 +36,9 @@ public class MediaService {
         MediaAsset mediaAsset = crudLookupService
                 .findMediaAssetByCoverIdAndMediaType(coverId, mediaType);
 
-        if(hasActiveProcessing(mediaAsset)){
-            throw new IllegalStateException(
+        if (hasActiveProcessing(mediaAsset)) {
+            throw new ResourceConflictException(
+                    "MEDIA_PROCESSING_ACTIVE",
                     "Нельзя удалить медиафайл во время обработки"
             );
         }
@@ -51,7 +51,7 @@ public class MediaService {
     }
 
     @Transactional
-    public void deleteAllByCover(Cover cover) throws MinioException, IOException {
+    public void deleteAllByCover(Cover cover){
         coverAccessService.checkOwnershipOrAdmin(cover);
 
         for (MediaAsset mediaAsset: new ArrayList<>(cover.getMediaAssets())){
@@ -65,11 +65,15 @@ public class MediaService {
         return mediaAssetRepository
                 .findMediaStatus(coverId, mediaType)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Медиа не найдено")
+                        new ResourceNotFoundException(
+                                null,
+                                "MEDIA_NOT_FOUND",
+                                "Медиа не найдено"
+                        )
                 );
     }
 
-    public InputStream getThumbnail(Long coverId) throws IOException {
+    public InputStream getThumbnail(Long coverId) {
         Cover cover = crudLookupService.findCover(coverId);
         coverAccessService.checkReadAccess(cover);
 
@@ -77,6 +81,8 @@ public class MediaService {
 
         if (thumbnailKey == null || thumbnailKey.isBlank()) {
             throw new ResourceNotFoundException(
+                    null,
+                    "THUMBNAIL_NOT_FOUND",
                     "Превью кавера не найдено"
             );
         }
@@ -129,8 +135,7 @@ public class MediaService {
                 mediaAsset.getMediaStatus() == MediaStatus.QUEUED);
     }
 
-    private void deleteMediaAsset(Cover cover, MediaAsset mediaAsset)
-        throws IOException, MinioException{
+    private void deleteMediaAsset(Cover cover, MediaAsset mediaAsset) {
         MediaType mediaType = mediaAsset.getMediaType();
 
         if (mediaType == MediaType.IMAGE) {

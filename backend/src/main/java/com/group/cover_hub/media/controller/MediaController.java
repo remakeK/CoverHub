@@ -5,19 +5,15 @@ import com.group.cover_hub.media.service.MediaService;
 import com.group.cover_hub.media.service.MinioStorageService;
 import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
-import io.minio.errors.MinioException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
-import java.io.IOException;
 import java.io.InputStream;
-import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -50,7 +46,7 @@ public class MediaController {
             @PathVariable String mediaType,
             @RequestParam MultipartFile file
     ) {
-        storageService.upload(coverId, file, fromStringToEnum(mediaType));
+        storageService.upload(coverId, file, MediaType.fromString(mediaType));
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
@@ -64,7 +60,7 @@ public class MediaController {
     ) {
         processingTaskService.startProcessing(
                 coverId,
-                fromStringToEnum(mediaType)
+                MediaType.fromString(mediaType)
         );
 
         return ResponseEntity
@@ -96,16 +92,7 @@ public class MediaController {
             @PathVariable Long coverId,
             @PathVariable String mediaType
     ) {
-        try {
-            mediaService.delete(coverId, fromStringToEnum(mediaType));
-        } catch (IOException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.INTERNAL_SERVER_ERROR,
-                    "Ошибка при удалении видео", e
-            );
-        } catch (MinioException e) {
-            throw new RuntimeException(e);
-        }
+            mediaService.delete(coverId, MediaType.fromString(mediaType));
 
         return ResponseEntity.noContent().build();
     }
@@ -115,7 +102,7 @@ public class MediaController {
             @PathVariable Long coverId,
             @PathVariable String mediaType
     ) {
-        InputStream inputStream = storageService.download(coverId, fromStringToEnum(mediaType));
+        InputStream inputStream = storageService.download(coverId, MediaType.fromString(mediaType));
 
         StreamingResponseBody responseBody = outputStream -> {
             try (inputStream) {
@@ -137,7 +124,7 @@ public class MediaController {
             @PathVariable Long coverId,
             @PathVariable String mediaType
     ) {
-        MediaStatus mediaStatus = mediaService.getMediaStatus(coverId, fromStringToEnum(mediaType));
+        MediaStatus mediaStatus = mediaService.getMediaStatus(coverId, MediaType.fromString(mediaType));
 
         return ResponseEntity.ok(
                 Map.of("status", mediaStatus)
@@ -148,16 +135,6 @@ public class MediaController {
     private void uploadIfPresent(Long coverId, MultipartFile file, MediaType mediaType) {
         if (file != null && !file.isEmpty()) {
             storageService.upload(coverId, file, mediaType);
-        }
-    }
-    private MediaType fromStringToEnum(String input) {
-        try {
-            return MediaType.valueOf(input.toUpperCase(Locale.ROOT));
-        } catch (IllegalArgumentException | NullPointerException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Указан неподдерживаемый тип медиа"
-            );
         }
     }
 }

@@ -8,7 +8,6 @@ import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.service.CrudLookupService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
@@ -20,7 +19,6 @@ import java.util.Locale;
 import java.util.stream.Stream;
 
 @Service
-@Slf4j
 public class HlsProcessingService extends MediaProcessingService {
     private final CoverRepository coverRepository;
 
@@ -149,15 +147,7 @@ public class HlsProcessingService extends MediaProcessingService {
             Long coverId,
             MediaType mediaType
     ) {
-        try {
-            minioStorageService.deleteHls(coverId, mediaType);
-        } catch (IOException e) {
-            log.error(
-                    "Не удалось удалить HLS-файлы кавера {}",
-                    coverId,
-                    e
-            );
-        }
+        minioStorageService.deleteHls(coverId, mediaType);
     }
 
     private void uploadHlsFiles(
@@ -180,11 +170,14 @@ public class HlsProcessingService extends MediaProcessingService {
                 String objectKey =
                         hlsPrefix + "/" + relativePath;
 
+                long fileSize = Files.size(file);
+                String contentType = getContentType(file);
+
                 minioStorageService.uploadObject(
                         objectKey,
                         Files.newInputStream(file),
-                        Files.size(file),
-                        getContentType(file)
+                        fileSize,
+                        contentType
                 );
             }
         }

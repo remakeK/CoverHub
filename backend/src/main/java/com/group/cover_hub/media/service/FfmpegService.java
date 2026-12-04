@@ -20,12 +20,14 @@ public class FfmpegService {
 
         Files.createDirectories(outputDirectory);
 
-        String suffix = "";
-        switch (mediaType){
-            case ("video") -> suffix = "video-to-hls.sh";
-            case ("audio") -> suffix = "audio-to-hls.sh";
-            case ("image") -> suffix = "image-to-thumbnail.sh";
-        }
+        String suffix = switch (mediaType) {
+            case "video" -> "video-to-hls.sh";
+            case "audio" -> "audio-to-hls.sh";
+            case "image" -> "image-to-thumbnail.sh";
+            default -> throw new IllegalArgumentException(
+                    "Неподдерживаемый тип медиа: " + mediaType
+            );
+        };
 
         ProcessBuilder builder = new ProcessBuilder(
                 "bash",
@@ -45,8 +47,8 @@ public class FfmpegService {
             int exitCode = process.waitFor();
 
             if (exitCode != 0) {
-                throw new RuntimeException(
-                        "FFmpeg processing failed with code: " + exitCode
+                throw new IllegalStateException(
+                        "FFmpeg завершился с кодом ошибки: " + exitCode
                 );
             }
         } catch (InterruptedException e) {

@@ -1,6 +1,9 @@
 package com.group.cover_hub.media.service;
 
 import com.group.cover_hub.exception.ResourceAlreadyExistsException;
+import com.group.cover_hub.exception.ResourceNotFoundException;
+import com.group.cover_hub.exception.StorageException;
+import com.group.cover_hub.exception.UnsupportedMediaTypeException;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.MediaAsset;
 import com.group.cover_hub.model.enums.*;
@@ -10,6 +13,7 @@ import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
 import com.group.cover_hub.service.CrudLookupService;
 import io.minio.*;
+import io.minio.errors.ErrorResponseException;
 import io.minio.messages.Item;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -55,8 +59,14 @@ public class MinioStorageService {
 
         String objectKey = folder + "/" + UUID.randomUUID() + extension;
 
-        if (mediaAssetRepository.existsByCover_IdAndMediaType(coverId, mediaType)) {
-            throw new ResourceAlreadyExistsException("Для этого кавера уже загружен файл типа " + mediaType);
+        if (mediaAssetRepository.existsByCover_IdAndMediaType(
+                coverId, mediaType
+        )) {
+            throw new ResourceAlreadyExistsException(
+                    "mediaType",
+                    "MEDIA_ALREADY_EXISTS",
+                    "Для этого кавера уже загружен файл типа " + mediaType
+            );
         }
 
         MediaAsset mediaAsset = new MediaAsset();
@@ -76,26 +86,35 @@ public class MinioStorageService {
                     file.getSize(),
                     file.getContentType()
             );
+
             mediaAsset.setMediaStatus(MediaStatus.UPLOADED);
-            if(mediaType.equals(MediaType.VIDEO)
-                    || mediaType.equals(MediaType.AUDIO)){
+
+            if (mediaType == MediaType.VIDEO
+                    || mediaType == MediaType.AUDIO) {
+
                 cover.setStatus(CoverStatus.UPLOADED);
                 coverRepository.save(cover);
             }
+
             mediaAssetRepository.save(mediaAsset);
 
         } catch (IOException e) {
+
+            throw new StorageException(
+                    "MEDIA_FILE_READ_FAILED",
+                    "Не удалось прочитать загруженный файл",
+                    e
+            );
+
+        } catch (StorageException e) {
+
             try {
                 delete(objectKey);
-            } catch (IOException ex) {
-                throw new RuntimeException(
-                        "Ошибка при удалении файла в MiniO"
-                    );
+            } catch (StorageException ex) {
+                e.addSuppressed(ex);
             }
 
-            throw new RuntimeException(
-                    "Ошибка при загрузке файла в MinIO", e
-            );
+            throw e;
         }
 
 
@@ -104,17 +123,13 @@ public class MinioStorageService {
 
     public InputStream download(Long coverId, MediaType mediaType) {
         MediaAsset mediaAsset = crudLookupService
-                .findMediaAssetByCoverIdAndMediaType(coverId, mediaType);
+                .findMediaAssetByCoverIdAndMediaType(
+                        coverId, mediaType
+                );
 
         coverAccessService.checkReadAccess(mediaAsset.getCover());
 
-        try {
-            return downloadObject(mediaAsset.getObjectKey());
-        } catch (IOException e) {
-            throw new RuntimeException(
-                    "Ошибка при скачивании файла из MinIO", e
-            );
-        }
+        return downloadObject(mediaAsset.getObjectKey());
     }
 
     public void uploadObject(
@@ -122,29 +137,26 @@ public class MinioStorageService {
             InputStream inputStream,
             long fileSize,
             String contentType
-    ) throws IOException {
-
+    ) {
         try (inputStream) {
             minioClient.putObject(
                     PutObjectArgs.builder()
                             .bucket(bucketName)
                             .object(objectKey)
-                            .stream(inputStream, fileSize, (long) -1)
+                            .stream(inputStream, fileSize, -1L)
                             .contentType(contentType)
                             .build()
             );
         } catch (Exception e) {
-            if (e instanceof IOException ioException) {
-                throw ioException;
-            }
-
-            throw new IOException(
-                    "Ошибка при загрузке объекта в MinIO", e
+            throw new StorageException(
+                    "STORAGE_UPLOAD_FAILED",
+                    "Ошибка при загрузке объекта в MinIO",
+                    e
             );
         }
     }
 
-    public InputStream downloadObject(String objectKey) throws IOException {
+    public InputStream downloadObject(String objectKey) {
         try {
             return minioClient.getObject(
                     GetObjectArgs.builder()
@@ -152,14 +164,34 @@ public class MinioStorageService {
                             .object(objectKey)
                             .build()
             );
+
+        } catch (ErrorResponseException e) {
+            if ("NoSuchKey".equals(e.errorResponse().code())) {
+                throw new ResourceNotFoundException(
+                        null,
+                        "MEDIA_FILE_NOT_FOUND",
+                        "Запрашиваемый медиафайл не найден"
+                );
+            }
+
+            throw new StorageException(
+                    "STORAGE_DOWNLOAD_FAILED",
+                    "Ошибка при скачивании объекта из MinIO",
+                    e
+            );
+
         } catch (Exception e) {
-            throw new IOException(
-                    "Ошибка при скачивании объекта из MinIO", e
+            throw new StorageException(
+                    "STORAGE_DOWNLOAD_FAILED",
+                    "Ошибка при скачивании объекта из MinIO",
+                    e
             );
         }
     }
-    public void deleteHls(Long coverId, MediaType mediaType) throws IOException {
-        String mediaTypeString = mediaType.name().toLowerCase(Locale.ROOT);
+
+    public void deleteHls(Long coverId, MediaType mediaType) {
+        String mediaTypeString =
+                mediaType.name().toLowerCase(Locale.ROOT);
 
         String hlsPrefix = "hls/"
                 + mediaTypeString
@@ -188,13 +220,15 @@ public class MinioStorageService {
             }
 
         } catch (Exception e) {
-            throw new IOException(
-                    "Ошибка при удалении HLS-файлов кавера", e
+            throw new StorageException(
+                    "STORAGE_HLS_DELETE_FAILED",
+                    "Ошибка при удалении HLS-файлов кавера",
+                    e
             );
         }
     }
 
-    public void delete(String objectKey) throws IOException {
+    public void delete(String objectKey) {
         try {
             minioClient.removeObject(
                     RemoveObjectArgs.builder()
@@ -203,8 +237,10 @@ public class MinioStorageService {
                             .build()
             );
         } catch (Exception e) {
-            throw new IOException(
-                    "Ошибка при удалении объекта из MinIO", e
+            throw new StorageException(
+                    "STORAGE_DELETE_FAILED",
+                    "Ошибка при удалении объекта из MinIO",
+                    e
             );
         }
     }
@@ -245,7 +281,7 @@ public class MinioStorageService {
         };
 
         if (!valid) {
-            throw new IllegalArgumentException(
+            throw new UnsupportedMediaTypeException(
                     "Недопустимое сочетание расширения и MIME-типа"
             );
         }
