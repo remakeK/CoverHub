@@ -76,8 +76,7 @@ public class CoverService {
     }
 
     @Transactional(rollbackOn = Exception.class)
-    public void delete(Long coverId)
-            throws MinioException, IOException {
+    public void delete(Long coverId){
 
         Cover cover = crudLookupService.findCover(coverId);
         coverAccessService.checkOwnershipOrAdmin(cover);
