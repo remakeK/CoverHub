@@ -77,7 +77,7 @@ public class MediaService {
         Cover cover = crudLookupService.findCover(coverId);
         coverAccessService.checkReadAccess(cover);
 
-        String thumbnailKey = cover.getThumbnailUrl();
+        String thumbnailKey = cover.getThumbnailObjectKey();
 
         if (thumbnailKey == null || thumbnailKey.isBlank()) {
             throw new ResourceNotFoundException(
@@ -139,8 +139,8 @@ public class MediaService {
         MediaType mediaType = mediaAsset.getMediaType();
 
         if (mediaType == MediaType.IMAGE) {
-            if (cover.getThumbnailUrl() != null) {
-                minioStorageService.delete(cover.getThumbnailUrl());
+            if (cover.getThumbnailObjectKey() != null) {
+                minioStorageService.delete(cover.getThumbnailObjectKey());
             }
         } else {
             minioStorageService.deleteHls(cover.getId(), mediaType);
@@ -152,7 +152,7 @@ public class MediaService {
         switch (mediaType){
             case VIDEO ->  cover.setVideoHlsMasterObjectKey(null);
             case AUDIO -> cover.setAudioHlsMasterObjectKey(null);
-            case IMAGE -> cover.setThumbnailUrl(null);
+            case IMAGE -> cover.setThumbnailObjectKey(null);
         }
     }
 

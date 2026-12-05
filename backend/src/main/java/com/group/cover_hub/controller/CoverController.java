@@ -2,6 +2,7 @@ package com.group.cover_hub.controller;
 
 import com.group.cover_hub.model.dto.request.CoverCreateRequest;
 import com.group.cover_hub.model.dto.response.CoverCreateResponse;
+import com.group.cover_hub.model.dto.response.MyCoverResponse;
 import com.group.cover_hub.service.CoverService;
 import com.group.cover_hub.service.CoverStatusService;
 import jakarta.validation.Valid;
@@ -10,12 +11,19 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/covers")
 @RequiredArgsConstructor
 public class CoverController {
     private final CoverService coverService;
     private final CoverStatusService coverStatusService;
+
+    @GetMapping("/me")
+    public List<MyCoverResponse> getMyCovers(){
+        return coverService.getMyCovers();
+    }
 
     @PostMapping("/draft")
     public ResponseEntity<CoverCreateResponse> createCover(

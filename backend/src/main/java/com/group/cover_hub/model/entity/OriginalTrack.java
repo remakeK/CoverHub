@@ -36,8 +36,7 @@ public class OriginalTrack {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private OriginalTrackStatus status
-            = OriginalTrackStatus.EMPTY;
+    private OriginalTrackStatus status = OriginalTrackStatus.EMPTY;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "original_artist_id", nullable = false)

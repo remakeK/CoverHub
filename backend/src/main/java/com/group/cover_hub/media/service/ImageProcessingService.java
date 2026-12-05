@@ -74,7 +74,7 @@ public class ImageProcessingService extends MediaProcessingService {
 
         Cover cover = crudLookupService.findCover(coverId);
 
-        cover.setThumbnailUrl(thumbnailKey);
+        cover.setThumbnailObjectKey(thumbnailKey);
         coverRepository.save(cover);
     }
 }

@@ -5,6 +5,7 @@ import com.group.cover_hub.exception.ResourceConflictException;
 import com.group.cover_hub.media.service.MediaService;
 import com.group.cover_hub.model.dto.request.CoverCreateRequest;
 import com.group.cover_hub.model.dto.response.CoverCreateResponse;
+import com.group.cover_hub.model.dto.response.MyCoverResponse;
 import com.group.cover_hub.model.entity.Category;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.OriginalTrack;
@@ -15,13 +16,13 @@ import com.group.cover_hub.musicbrainz.service.OriginalTrackService;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
 import com.group.cover_hub.security.service.CurrentUserService;
-import io.minio.errors.MinioException;
-import jakarta.transaction.Transactional;
+import com.group.cover_hub.service.mapper.CoverMapper;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -32,6 +33,7 @@ public class CoverService {
     private final OriginalTrackService originalTrackService;
     private final CoverAccessService coverAccessService;
     private final MediaService mediaService;
+    private final CoverMapper coverMapper;
 
     @Transactional
     public CoverCreateResponse create(CoverCreateRequest request){
@@ -66,16 +68,19 @@ public class CoverService {
 
         originalTrackService.markInUse(originalTrack);
 
-        return new CoverCreateResponse(
-                savedCover.getId(),
-                savedCover.getTitle(),
-                originalTrack.getId(),
-                savedCover.getStatus(),
-                savedCover.getCreatedAt()
-        );
+        return coverMapper.toCoverCreateResponse(savedCover);
     }
 
-    @Transactional(rollbackOn = Exception.class)
+    public List<MyCoverResponse> getMyCovers(){
+        Long currentUserId = currentUserService.getCurrentUserId();
+
+        return coverRepository.findAllByCreator_IdOrderByCreatedAtDesc(currentUserId)
+                .stream()
+                .map(coverMapper::toMyCoverResponse)
+                .toList();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
     public void delete(Long coverId){
 
         Cover cover = crudLookupService.findCover(coverId);

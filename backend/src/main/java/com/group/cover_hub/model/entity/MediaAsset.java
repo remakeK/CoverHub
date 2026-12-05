@@ -28,7 +28,7 @@ public class MediaAsset {
     private MediaType mediaType;
 
     @Enumerated(EnumType.STRING)
-    //@Column(nullable = false)
+    @Column(nullable = false)
     private MediaStatus mediaStatus;
 
     private String objectKey;
