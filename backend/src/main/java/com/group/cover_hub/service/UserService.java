@@ -11,6 +11,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserService {
     private final UserRepository userRepository;
+    private final CrudLookupService crudLookupService;
 
     public List<User> getAllUsers(){
         return userRepository.findAll();

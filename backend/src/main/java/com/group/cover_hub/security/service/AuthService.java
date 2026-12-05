@@ -2,6 +2,7 @@ package com.group.cover_hub.security.service;
 
 import com.group.cover_hub.exception.ResourceAlreadyExistsException;
 import com.group.cover_hub.exception.UnauthorizedException;
+import com.group.cover_hub.model.dto.response.AccountResponse;
 import com.group.cover_hub.security.dto.request.RegisterRequest;
 import com.group.cover_hub.model.entity.RefreshSession;
 import com.group.cover_hub.model.entity.User;
@@ -29,6 +30,7 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final RefreshSessionRepository refreshSessionRepository;
+    private final CurrentUserService currentUserService;
 
     @Transactional
     public ResponseEntity<Map<String, String>> login(String email, String password){
@@ -80,6 +82,18 @@ public class AuthService {
 
         session.setRevoked(true);
         refreshSessionRepository.save(session);
+    }
+
+    public AccountResponse getAccountInfo(){
+        User user = currentUserService.getCurrentUser();
+        return new AccountResponse(
+                user.getId(),
+                user.getName(),
+                user.getEmail(),
+                user.getDescription(),
+                user.getRole(),
+                user.getCreatedAt()
+        );
     }
 
 

@@ -1,5 +1,6 @@
 package com.group.cover_hub.security.controller;
 
+import com.group.cover_hub.model.dto.response.AccountResponse;
 import com.group.cover_hub.security.dto.request.LoginRequest;
 import com.group.cover_hub.security.dto.request.RegisterRequest;
 import com.group.cover_hub.security.service.AuthService;
@@ -15,8 +16,12 @@ import java.util.Map;
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
-
     private final AuthService authService;
+
+    @GetMapping("/me")
+    public AccountResponse getAccountInfo(){
+        return authService.getAccountInfo();
+    }
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, String>> login(
