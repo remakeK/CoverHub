@@ -1,4 +1,4 @@
-package com.group.cover_hub.media.service;
+package com.group.cover_hub.media.cover;
 
 import com.group.cover_hub.exception.ResourceAlreadyHandled;
 import com.group.cover_hub.model.entity.MediaAsset;
@@ -13,24 +13,30 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-public class ProcessingTaskService {
+public class CoverProcessingTaskService {
     private final MediaAssetRepository mediaAssetRepository;
     private final CoverAccessService coverAccessService;
-    private final HlsProcessingService hlsProcessingService;
-    private final ImageProcessingService imageProcessingService;
     private final CrudLookupService crudLookupService;
 
+    private final CoverHlsProcessingService hlsProcessingService;
+    private final CoverThumbnailProcessingService thumbnailProcessingService;
+
     public void startProcessing(Long coverId, MediaType mediaType) {
-        if (mediaType != MediaType.VIDEO && mediaType != MediaType.AUDIO && mediaType != MediaType.IMAGE) {
+        if (mediaType != MediaType.VIDEO
+                && mediaType != MediaType.AUDIO
+                && mediaType != MediaType.IMAGE) {
+
             throw new IllegalArgumentException(
                     "Неподдерживаемый тип медиа"
             );
         }
+
         coverAccessService.checkOwnershipOrAdmin(coverId);
 
-        MediaAsset media = crudLookupService.findMediaAssetByCoverIdAndMediaType(
-                coverId, mediaType
-        );
+        MediaAsset media = crudLookupService
+                .findMediaAssetByCoverIdAndMediaType(
+                        coverId, mediaType
+                );
 
         MediaStatus previousStatus = media.getMediaStatus();
 
@@ -56,14 +62,18 @@ public class ProcessingTaskService {
         try {
             switch (mediaType) {
                 case IMAGE ->
-                        imageProcessingService.processImageAsync(coverId);
+                        thumbnailProcessingService.processImageAsync(
+                                coverId
+                        );
 
-                case VIDEO, AUDIO ->
+                case AUDIO, VIDEO ->
                         hlsProcessingService.processMediaAsync(
                                 coverId, mediaType
                         );
             }
+
         } catch (TaskRejectedException e) {
+
             media.setMediaStatus(previousStatus);
             mediaAssetRepository.save(media);
 

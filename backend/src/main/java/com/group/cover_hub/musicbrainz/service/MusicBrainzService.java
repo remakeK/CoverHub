@@ -9,10 +9,7 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
-import java.net.SocketTimeoutException;
-import java.net.http.HttpTimeoutException;
 
 @Service
 @RequiredArgsConstructor

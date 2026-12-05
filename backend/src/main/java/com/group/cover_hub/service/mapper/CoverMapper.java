@@ -45,7 +45,7 @@ public class CoverMapper {
 
     private String getThumbnailUrl(Cover cover) {
         return cover.getThumbnailObjectKey() != null
-                ? "/api/covers/" + cover.getId() + "/thumbnail"
+                ? "/api/covers/media/" + cover.getId() + "/thumbnail"
                 : null;
     }
 }

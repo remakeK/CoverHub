@@ -1,42 +1,35 @@
-package com.group.cover_hub.media.service;
+package com.group.cover_hub.media.infrastructure;
 
+import com.group.cover_hub.model.enums.ProcessingType;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-
 @Service
 public class FfmpegService {
-    public void processing(
+    public void process(
             Path inputPath,
             Path outputPath,
-            String mediaType
+            ProcessingType processingType
     ) throws IOException, InterruptedException {
-        Path outputDirectory = mediaType.equals("image")
-                ? outputPath.getParent()
-                : outputPath;
+
+        Path outputDirectory = processingType.isDirectoryOutput()
+                ? outputPath
+                : outputPath.toAbsolutePath().getParent();
 
         Files.createDirectories(outputDirectory);
 
-        String suffix = switch (mediaType) {
-            case "video" -> "video-to-hls.sh";
-            case "audio" -> "audio-to-hls.sh";
-            case "image" -> "image-to-thumbnail.sh";
-            default -> throw new IllegalArgumentException(
-                    "Неподдерживаемый тип медиа: " + mediaType
-            );
-        };
-
         ProcessBuilder builder = new ProcessBuilder(
                 "bash",
-                "/app/scripts/convert-"+suffix,
+                "/app/scripts/convert-" + processingType.getScriptName(),
                 inputPath.toAbsolutePath().toString(),
                 outputPath.toAbsolutePath().toString()
         );
 
         builder.redirectErrorStream(true);
+
         builder.redirectOutput(
                 outputDirectory.resolve("ffmpeg.log").toFile()
         );
@@ -51,6 +44,7 @@ public class FfmpegService {
                         "FFmpeg завершился с кодом ошибки: " + exitCode
                 );
             }
+
         } catch (InterruptedException e) {
             process.destroyForcibly();
             throw e;

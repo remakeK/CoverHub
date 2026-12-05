@@ -2,7 +2,7 @@ package com.group.cover_hub.service;
 
 import com.group.cover_hub.exception.ResourceAlreadyHandled;
 import com.group.cover_hub.exception.ResourceConflictException;
-import com.group.cover_hub.media.service.MediaService;
+import com.group.cover_hub.media.cover.CoverMediaService;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.enums.CoverStatus;
 import com.group.cover_hub.model.enums.MediaStatus;
@@ -18,7 +18,7 @@ public class CoverStatusService {
     private final MediaAssetRepository mediaAssetRepository;
     private final CoverAccessService coverAccessService;
     private final CrudLookupService crudLookupService;
-    private final MediaService mediaService;
+    private final CoverMediaService coverMediaService;
 
     @Transactional
     public void publishCover(Long coverId) {
@@ -33,7 +33,7 @@ public class CoverStatusService {
             );
         }
 
-        if (!mediaService.hasMediaSource(cover)) {
+        if (!coverMediaService.hasMediaSource(cover)) {
             throw new ResourceConflictException(
                     "MEDIA_SOURCE_REQUIRED",
                     "Кавер не содержит источников воспроизведения"

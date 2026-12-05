@@ -1,10 +1,15 @@
-package com.group.cover_hub.media.service;
+package com.group.cover_hub.media.cover;
 
+import com.group.cover_hub.media.infrastructure.FfmpegService;
+import com.group.cover_hub.media.infrastructure.MinioStorageService;
+import com.group.cover_hub.media.infrastructure.TemporaryFileService;
+import com.group.cover_hub.media.util.MediaObjectKeys;
+import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.enums.CoverStatus;
 import com.group.cover_hub.model.enums.MediaStatus;
 import com.group.cover_hub.model.enums.MediaType;
-import com.group.cover_hub.media.util.MediaValidator;
+import com.group.cover_hub.model.enums.ProcessingType;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.repository.MediaAssetRepository;
 import com.group.cover_hub.service.CrudLookupService;
@@ -19,24 +24,29 @@ import java.util.Locale;
 import java.util.stream.Stream;
 
 @Service
-public class HlsProcessingService extends MediaProcessingService {
-    private final CoverRepository coverRepository;
+public class CoverHlsProcessingService extends CoverMediaProcessingService {
 
-    public HlsProcessingService(
+    private final CoverRepository coverRepository;
+    private final FfmpegService ffmpegService;
+    private final MinioStorageService minioStorageService;
+
+    public CoverHlsProcessingService(
             MediaAssetRepository mediaAssetRepository,
-            MinioStorageService minioStorageService,
-            FfmpegService ffmpegService,
             CrudLookupService crudLookupService,
-            CoverRepository coverRepository
+            TemporaryFileService temporaryFileService,
+            CoverRepository coverRepository,
+            FfmpegService ffmpegService,
+            MinioStorageService minioStorageService
     ) {
         super(
                 mediaAssetRepository,
-                minioStorageService,
-                ffmpegService,
-                crudLookupService
+                crudLookupService,
+                temporaryFileService
         );
 
         this.coverRepository = coverRepository;
+        this.ffmpegService = ffmpegService;
+        this.minioStorageService = minioStorageService;
     }
 
     @Async("hlsExecutor")
@@ -63,43 +73,51 @@ public class HlsProcessingService extends MediaProcessingService {
             Path workDirectory
     ) throws IOException, InterruptedException {
 
+        ProcessingType processingType = switch (mediaType) {
+            case AUDIO -> ProcessingType.AUDIO_HLS;
+            case VIDEO -> ProcessingType.VIDEO_HLS;
+            default -> throw new IllegalArgumentException(
+                    "Неподдерживаемый тип медиа для HLS"
+            );
+        };
+
         Cover cover = crudLookupService.findCover(coverId);
 
         cover.setStatus(CoverStatus.PROCESSING);
         coverRepository.save(cover);
 
-        String mediaTypeString =
-                mediaType.name().toLowerCase(Locale.ROOT);
+        Path hlsDirectory = workDirectory.resolve("hls");
 
-        Path hlsDirectory = workDirectory
-                .resolve("hls")
-                .resolve(mediaTypeString);
-
-        String hlsPrefix = "hls/"
-                + mediaTypeString
-                + "/"
-                + coverId;
-
-        ffmpegService.processing(
+        ffmpegService.process(
                 inputPath,
                 hlsDirectory,
-                mediaTypeString
+                processingType
         );
 
         Path masterPlaylist =
                 hlsDirectory.resolve("master.m3u8");
 
-        if (!Files.isRegularFile(masterPlaylist)) {
+        if (!Files.isRegularFile(masterPlaylist)
+                || Files.size(masterPlaylist) == 0) {
+
             throw new IOException(
                     "FFmpeg не создал master.m3u8"
             );
         }
 
-        minioStorageService.deleteHls(coverId, mediaType);
+        String hlsPrefix = MediaObjectKeys.hlsPrefix(
+                coverId,
+                mediaType
+        );
+
+        minioStorageService.deleteByPrefix(hlsPrefix);
 
         uploadHlsFiles(hlsDirectory, hlsPrefix);
 
-        String masterKey = hlsPrefix + "/master.m3u8";
+        String masterKey = MediaObjectKeys.hlsMaster(
+                coverId,
+                mediaType
+        );
 
         cover = crudLookupService.findCover(coverId);
 
@@ -125,7 +143,8 @@ public class HlsProcessingService extends MediaProcessingService {
             MediaType mediaType
     ) {
         boolean hasUnprocessedMedia =
-                mediaAssetRepository.existsByCover_IdAndMediaTypeInAndMediaStatusNot(
+                mediaAssetRepository
+                        .existsByCover_IdAndMediaTypeInAndMediaStatusNot(
                                 coverId,
                                 EnumSet.of(
                                         MediaType.AUDIO,
@@ -147,7 +166,9 @@ public class HlsProcessingService extends MediaProcessingService {
             Long coverId,
             MediaType mediaType
     ) {
-        minioStorageService.deleteHls(coverId, mediaType);
+        minioStorageService.deleteByPrefix(
+                MediaObjectKeys.hlsPrefix(coverId, mediaType)
+        );
     }
 
     private void uploadHlsFiles(
@@ -167,8 +188,7 @@ public class HlsProcessingService extends MediaProcessingService {
                         .toString()
                         .replace('\\', '/');
 
-                String objectKey =
-                        hlsPrefix + "/" + relativePath;
+                String objectKey = hlsPrefix + relativePath;
 
                 long fileSize = Files.size(file);
                 String contentType = getContentType(file);
