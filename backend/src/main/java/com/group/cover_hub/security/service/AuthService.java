@@ -9,6 +9,7 @@ import com.group.cover_hub.model.entity.User;
 import com.group.cover_hub.model.enums.UserRole;
 import com.group.cover_hub.repository.RefreshSessionRepository;
 import com.group.cover_hub.repository.UserRepository;
+import com.group.cover_hub.security.dto.response.TokenPair;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +34,7 @@ public class AuthService {
     private final CurrentUserService currentUserService;
 
     @Transactional
-    public ResponseEntity<Map<String, String>> login(String email, String password){
+    public TokenPair login(String email, String password){
         Authentication authentication;
 
         try {
@@ -67,18 +68,13 @@ public class AuthService {
         refreshSessionRepository.save(session);
 
 
-        return ResponseEntity.ok(Map.of(
-                "accessToken", accessToken,
-                "refreshToken", refreshToken
-        ));
+        return new TokenPair(accessToken, refreshToken);
     }
 
 
     @Transactional
-    public void logout(Map<String, String> tokens) {
-        RefreshSession session = validateRefreshSession(
-                tokens.get("refreshToken")
-        );
+    public void logout(String refreshToken) {
+        RefreshSession session = validateRefreshSession(refreshToken);
 
         session.setRevoked(true);
         refreshSessionRepository.save(session);
@@ -98,12 +94,8 @@ public class AuthService {
 
 
     @Transactional
-    public ResponseEntity<Map<String, String>> refresh(
-            Map<String, String> tokens
-    ) {
-        RefreshSession session = validateRefreshSession(
-                tokens.get("refreshToken")
-        );
+    public TokenPair refresh(String  refreshToken) {
+        RefreshSession session = validateRefreshSession(refreshToken);
 
         String username = session.getUser().getEmail();
 
@@ -121,10 +113,7 @@ public class AuthService {
 
         refreshSessionRepository.save(session);
 
-        return ResponseEntity.ok(Map.of(
-                "accessToken", newAccessToken,
-                "refreshToken", newRefreshToken
-        ));
+        return new TokenPair(newAccessToken, newRefreshToken);
     }
 
     public void register(RegisterRequest request){
