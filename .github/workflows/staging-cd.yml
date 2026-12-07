@@ -1,13 +1,15 @@
 name: Staging CD
 
 on:
-  workflow_run:
-    workflows:
-      - Backend CI
-    types:
-      - completed
+  push:
     branches:
       - develop
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - '.github/workflows/**'
+
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -17,10 +19,18 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  backend-ci:
+    uses: ./.github/workflows/backend-ci.yml
+  frontend-ci:
+    uses: ./.github/workflows/frontend-ci.yml
+
+
   publish:
-    if: >
-      github.event.workflow_run.conclusion == 'success' &&
-      github.event.workflow_run.event == 'push'
+    needs:
+      - backend-ci
+      - frontend-ci
+
+    if: github.ref == 'refs/heads/develop'
 
     runs-on: ubuntu-latest
 
@@ -30,8 +40,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.workflow_run.head_sha }}
 
       - name: Login to GHCR
         uses: docker/login-action@v3
@@ -40,16 +48,25 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build Docker image
+      - name: Build backend image
         run: |
           docker build -t ghcr.io/remakek/coverhub-backend:develop ./backend
 
-      - name: Push Docker image
+      - name: Build frontend image
+        run: |
+          docker build -t ghcr.io/remakek/coverhub-frontend:develop ./frontend
+
+      - name: Push backend image
         run: |
           docker push ghcr.io/remakek/coverhub-backend:develop
 
+      - name: Push frontend image
+        run: |
+          docker push ghcr.io/remakek/coverhub-frontend:develop
+
   deploy:
     needs: publish
+    if: github.ref == 'refs/heads/develop'
 
     runs-on:
       - self-hosted
@@ -67,9 +84,9 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Deploy backend
+      - name: Deploy app
         working-directory: /home/remake/apps/coverhub
         run: |
-          docker compose pull backend
-          docker compose up -d
+          docker compose pull backend frontend
+          docker compose up -d --wait
           docker compose ps
