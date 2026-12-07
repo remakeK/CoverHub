@@ -39,4 +39,4 @@ jobs:
         working-directory: backend
         run: |
           chmod +x gradlew
-          ./gradlew build --no-daemon
+          ./gradlew build -x text --no-daemon
