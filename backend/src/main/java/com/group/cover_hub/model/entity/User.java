@@ -30,7 +30,7 @@ public class User {
     private String description;
 
     @Column
-    private String photoLink;
+    private String photoObjectKey;
 
     @Column(nullable = false)
     private String password;

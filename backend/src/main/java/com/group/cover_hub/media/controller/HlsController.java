@@ -1,24 +1,21 @@
 package com.group.cover_hub.media.controller;
 
-import com.group.cover_hub.media.service.StreamService;
+import com.group.cover_hub.media.cover.HlsStreamService;
 import com.group.cover_hub.model.dto.response.HlsFileResponse;
 import com.group.cover_hub.model.enums.MediaType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 import java.io.InputStream;
-import java.util.Locale;
 
 @RestController
 @RequestMapping("/api/covers/media")
 @RequiredArgsConstructor
 public class HlsController {
-    private final StreamService streamService;
+    private final HlsStreamService hlsStreamService;
 
     @GetMapping("/{coverId}/hls/{mediaType}/{*objectPath}")
     public ResponseEntity<StreamingResponseBody> getHlsFile(
@@ -26,9 +23,9 @@ public class HlsController {
             @PathVariable String mediaType,
             @PathVariable String objectPath
     ) {
-        HlsFileResponse file = streamService.streamMedia(
+        HlsFileResponse file = hlsStreamService.streamMedia(
                 coverId,
-                fromStringToEnum(mediaType),
+                MediaType.fromString(mediaType),
                 objectPath
         );
 
@@ -46,18 +43,5 @@ public class HlsController {
                 )
                 .cacheControl(CacheControl.noCache())
                 .body(responseBody);
-    }
-
-    private MediaType fromStringToEnum(String input) {
-        try {
-            return MediaType.valueOf(
-                    input.toUpperCase(Locale.ROOT)
-            );
-        } catch (IllegalArgumentException | NullPointerException e) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Указан неподдерживаемый тип медиа"
-            );
-        }
     }
 }

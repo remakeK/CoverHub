@@ -1,6 +1,7 @@
 import SelectMenu from '../ui/SelectMenu'
+import { categoryLabels } from '../../data/coverCategories'
 
-const performances = ['Вокал', 'Гитара', 'Фортепиано и клавишные', 'Барабаны и перкуссия', 'Другие инструменты']
+const performances = Object.values(categoryLabels)
 
 const kinds = [['songs', 'Оригиналы'], ['covers', 'Каверы']]
 const ratings = [['any', 'Любой'], ['positive', 'Положительный'], ['negative', 'Отрицательный']]

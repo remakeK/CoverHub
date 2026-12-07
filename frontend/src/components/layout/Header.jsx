@@ -1,11 +1,10 @@
 import UploadCoverLink from '../covers/UploadCoverLink'
 import { Link, NavLink } from 'react-router'
 import { useAuth } from '../../context/authSession'
-import { initialsFromName } from '../../utils/accountName'
+import ProfileAvatar from '../profile/ProfileAvatar'
 
 export default function Header() {
   const { user, signOut } = useAuth()
-  const initials = initialsFromName(user?.name || '')
 
   return (
     <header className="site-header">
@@ -18,10 +17,9 @@ export default function Header() {
         <div className="header-actions">
           {user ? <>
             <UploadCoverLink />
-            <span className="header-account" title={user.email}>
-              <span className="header-avatar" aria-hidden="true">{initials || '—'}</span>
-              <span className="header-account-email">{user.name || user.email}</span>
-            </span>
+            <Link className="header-profile-link" to="/profile" aria-label="Мой профиль">
+              <ProfileAvatar className="header-avatar" name={user.profile.name || user.name} photo={user.profile.photo} />
+            </Link>
             <button className="button" type="button" onClick={signOut}>Выйти</button>
           </> : <>
             <Link className="button" to="/login">Войти</Link>

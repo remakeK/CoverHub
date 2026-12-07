@@ -1,6 +1,6 @@
 package com.group.cover_hub.controller;
 
-import com.group.cover_hub.model.entity.User;
+import com.group.cover_hub.model.dto.response.AccountResponse;
 import com.group.cover_hub.service.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -18,8 +18,7 @@ public class UserController {
 
     @GetMapping("/all")
     @PreAuthorize("hasAnyRole('ADMIN')")
-    public List<User> getAllUsers(){
+    public List<AccountResponse> getAllUsers() {
         return userService.getAllUsers();
     }
-
 }

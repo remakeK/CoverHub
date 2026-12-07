@@ -1,9 +1,12 @@
 package com.group.cover_hub.service;
 
 import com.group.cover_hub.exception.ResourceAlreadyExistsException;
-import com.group.cover_hub.media.service.MediaService;
+import com.group.cover_hub.exception.ResourceConflictException;
+import com.group.cover_hub.media.cover.CoverMediaService;
+import com.group.cover_hub.media.util.YoutubeUrlValidator;
 import com.group.cover_hub.model.dto.request.CoverCreateRequest;
 import com.group.cover_hub.model.dto.response.CoverCreateResponse;
+import com.group.cover_hub.model.dto.response.MyCoverResponse;
 import com.group.cover_hub.model.entity.Category;
 import com.group.cover_hub.model.entity.Cover;
 import com.group.cover_hub.model.entity.OriginalTrack;
@@ -14,13 +17,13 @@ import com.group.cover_hub.musicbrainz.service.OriginalTrackService;
 import com.group.cover_hub.repository.CoverRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
 import com.group.cover_hub.security.service.CurrentUserService;
-import io.minio.errors.MinioException;
-import jakarta.transaction.Transactional;
+import com.group.cover_hub.service.mapper.CoverMapper;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.io.IOException;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -30,7 +33,8 @@ public class CoverService {
     private final CurrentUserService currentUserService;
     private final OriginalTrackService originalTrackService;
     private final CoverAccessService coverAccessService;
-    private final MediaService mediaService;
+    private final CoverMediaService coverMediaService;
+    private final CoverMapper coverMapper;
 
     @Transactional
     public CoverCreateResponse create(CoverCreateRequest request){
@@ -43,9 +47,11 @@ public class CoverService {
         Category category = crudLookupService
                 .findCategory(request.categoryId());
 
-        if(checkIfExists(title, originalTrack, creator.getId())){
+        if (checkIfExists(title, originalTrack, creator.getId())) {
             throw new ResourceAlreadyExistsException(
-                    "Кавер с таким названием уже существует"
+                    "title",
+                    "COVER_ALREADY_EXISTS",
+                    "У вас уже есть кавер с таким названием на этот трек"
             );
         }
 
@@ -57,38 +63,50 @@ public class CoverService {
         cover.setOriginalTrack(originalTrack);
         cover.setCategory(category);
         cover.setCreatedAt(LocalDateTime.now());
-        cover.setYoutubeUrl(request.youtubeUrl());
         cover.setStatus(CoverStatus.DRAFT);
+
+        String youtubeUrl = request.youtubeUrl();
+
+        if (youtubeUrl != null && !youtubeUrl.isBlank()) {
+            youtubeUrl = youtubeUrl.strip();
+            YoutubeUrlValidator.validate(youtubeUrl);
+
+            cover.setYoutubeUrl(youtubeUrl);
+            cover.setStatus(CoverStatus.UPLOADED);
+        }
 
         Cover savedCover = coverRepository.save(cover);
 
         originalTrackService.markInUse(originalTrack);
 
-        return new CoverCreateResponse(
-                savedCover.getId(),
-                savedCover.getTitle(),
-                originalTrack.getId(),
-                savedCover.getStatus(),
-                savedCover.getCreatedAt()
-        );
+        return coverMapper.toCoverCreateResponse(savedCover);
     }
 
-    @Transactional(rollbackOn = Exception.class)
-    public void delete(Long coverId)
-            throws MinioException, IOException {
+    public List<MyCoverResponse> getMyCovers(){
+        Long currentUserId = currentUserService.getCurrentUserId();
+
+        return coverRepository.findAllByCreator_IdOrderByCreatedAtDesc(currentUserId)
+                .stream()
+                .map(coverMapper::toMyCoverResponse)
+                .toList();
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void delete(Long coverId){
 
         Cover cover = crudLookupService.findCover(coverId);
         coverAccessService.checkOwnershipOrAdmin(cover);
 
-        if (mediaService.hasActiveProcessing(coverId)){
-            throw new IllegalStateException(
-                    "Нельзя удалять кавер во время обработки медиа."
+        if (coverMediaService.hasActiveProcessing(coverId)) {
+            throw new ResourceConflictException(
+                    "MEDIA_PROCESSING_ACTIVE",
+                    "Нельзя удалять кавер во время обработки медиа"
             );
         }
 
         OriginalTrack originalTrack = cover.getOriginalTrack();
 
-        mediaService.deleteAllByCover(cover);
+        coverMediaService.deleteAllByCover(cover);
 
         coverRepository.delete(cover);
         coverRepository.flush();

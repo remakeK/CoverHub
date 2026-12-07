@@ -5,9 +5,7 @@ import com.group.cover_hub.model.entity.*;
 import com.group.cover_hub.repository.*;
 import com.group.cover_hub.model.enums.MediaType;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @RequiredArgsConstructor
@@ -19,40 +17,45 @@ public class CrudLookupService {
     private final MediaAssetRepository mediaAssetRepository;
 
     public User findUser(Long id) {
-        return userRepository.
-                findById(id).
-                orElseThrow(() -> notFound("User", id));
+        return userRepository
+                .findById(id)
+                .orElseThrow(() -> notFound("Пользователь", id));
     }
 
     public Category findCategory(Long id) {
-        return categoryRepository.
-                findById(id).
-                orElseThrow(() -> notFound("Category", id));
+        return categoryRepository
+                .findById(id)
+                .orElseThrow(() -> notFound("Категория", id));
     }
 
-    public Cover findCover(Long id){
+    public Cover findCover(Long id) {
         return coverRepository
                 .findById(id)
-                .orElseThrow(() -> notFound("Cover", id));
+                .orElseThrow(() -> notFound("Кавер", id));
     }
 
     public OriginalTrack findOriginalTrack(Long id) {
-        return originalTrackRepository.
-                findById(id).orElseThrow(() -> notFound("Original song", id));
+        return originalTrackRepository
+                .findById(id)
+                .orElseThrow(() -> notFound("Оригинальный трек", id));
     }
 
     public MediaAsset findMediaAssetByCoverIdAndMediaType(
-            Long id,
+            Long coverId,
             MediaType mediaType
-    ){
+    ) {
         return mediaAssetRepository
-                .findByCover_IdAndMediaType(id, mediaType)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Медиа не найдено")
-                );
+                .findByCover_IdAndMediaType(coverId, mediaType)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Медиа типа " + mediaType
+                                + " для кавера с id " + coverId
+                                + " не найдено"
+                ));
     }
 
-    public ResponseStatusException notFound(String resource, Long id) {
-        return new ResponseStatusException(HttpStatus.NOT_FOUND, resource + " with id " + id + " was not found");
+    private ResourceNotFoundException notFound(String resource, Long id) {
+        return new ResourceNotFoundException(
+                resource + " с id " + id + " — ресурс не найден"
+        );
     }
 }
