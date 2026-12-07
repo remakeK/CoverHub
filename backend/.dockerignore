@@ -1,7 +1,9 @@
-.git
 .gradle
 build
-out
 .idea
+.git
 *.iml
 .env
+.env.*
+storage
+temp
