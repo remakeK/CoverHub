@@ -4,7 +4,8 @@ WORKDIR /app
 
 COPY . .
 
-RUN gradle clean bootJar --no-daemon
+RUN --mount=type=cache,target=/root/.gradle \
+	gradle clean bootJar --no-daemon
 
 FROM eclipse-temurin:17-jre
 
