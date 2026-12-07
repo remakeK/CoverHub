@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - develop
+      - feature/ci-cd
     paths:
       - 'backend/**'
       - 'frontend/**'
@@ -60,9 +61,13 @@ jobs:
         run: |
           docker push ghcr.io/remakek/coverhub-backend:develop
 
+      - name: Inspect frontend image
+          run: |
+            docker image inspect ghcr.io/remakek/coverhub-frontend:develop --format '{{json .Config.Labels}}'
+
       - name: Push frontend image
-        run: |
-          docker push ghcr.io/remakek/coverhub-frontend:develop
+          run: |
+            docker --debug push ghcr.io/remakek/coverhub-frontend:develop
 
   deploy:
     needs: publish
@@ -80,7 +85,7 @@ jobs:
       - name: Login to GHCR
         uses: docker/login-action@v3
         with:
-          registry: ghcr.io
+           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
