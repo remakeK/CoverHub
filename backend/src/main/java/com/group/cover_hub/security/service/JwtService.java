@@ -1,5 +1,6 @@
 package com.group.cover_hub.security.service;
 
+import com.group.cover_hub.exception.UnauthorizedException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -14,12 +15,13 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Date;
 import java.util.HexFormat;
+import java.util.UUID;
 
 @Service
 public class JwtService {
     private final SecretKey key;
-    private final long ACCESS_TOKEN_LIFETIME = Duration.ofMinutes(15).toMillis();
-    private final long REFRESH_TOKEN_LIFETIME = Duration.ofDays(7).toMillis();
+    private static final long ACCESS_TOKEN_LIFETIME = Duration.ofMinutes(15).toMillis();
+    private static final long REFRESH_TOKEN_LIFETIME = Duration.ofDays(7).toMillis();
 
     public JwtService(@Value("${jwt.secret}") String secret){
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
@@ -28,6 +30,7 @@ public class JwtService {
     private String generateToken(String username, String type, long lifetime){
         Date now = new Date();
         return Jwts.builder()
+                .id(UUID.randomUUID().toString())
                 .subject(username)
                 .claim("type", type)
                 .issuedAt(now)
@@ -77,20 +80,35 @@ public class JwtService {
         }
     }
 
-    public String extractUsernameFromAccessToken(String token){
-        Claims claims = parseToken(token);
-        if (!"access".equals(claims.get("type", String.class))){
-            throw new JwtException("Invalid token type");
-        }
-        return claims.getSubject();
+    public String extractUsernameFromAccessToken(String token) {
+        return extractUsernameFromToken(token, "access");
     }
 
-    public String extractUsernameFromRefreshToken(String token){
-        Claims claims = parseToken(token);
-        if (!"refresh".equals(claims.get("type", String.class))){
-            throw new JwtException("Invalid token type");
+    public String extractUsernameFromRefreshToken(String token) {
+        return extractUsernameFromToken(token, "refresh");
+    }
+
+    private String extractUsernameFromToken(String token, String expectedType){
+        String errorCode = "refresh".equals(expectedType)
+                ? "INVALID_REFRESH_TOKEN"
+                : "INVALID_ACCESS_TOKEN";
+        try{
+            Claims claims = parseToken(token);
+
+            if(!expectedType.equals(claims.get("type", String.class))){
+                throw new UnauthorizedException(
+                        errorCode,
+                        "Недействительный тип токена"
+                );
+            }
+
+            return claims.getSubject();
+        } catch (JwtException | IllegalArgumentException e){
+            throw new UnauthorizedException(
+                    errorCode,
+                    "Недействительный или просроченный токен"
+            );
         }
-        return claims.getSubject();
     }
 
 }

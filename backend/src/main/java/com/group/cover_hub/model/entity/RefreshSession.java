@@ -1,7 +1,6 @@
 package com.group.cover_hub.model.entity;
 
 import jakarta.persistence.*;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
