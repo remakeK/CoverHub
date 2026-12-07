@@ -28,7 +28,7 @@ public class TrackController {
         );
     }
 
-    @GetMapping("/info")
+    @PostMapping("/info")
     public OriginalTrackResponse getTrackInfo(
             @RequestBody OriginalTrackRequest request
     ){
