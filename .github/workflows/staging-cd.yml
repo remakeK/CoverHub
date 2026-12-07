@@ -31,7 +31,7 @@ jobs:
       - backend-ci
       - frontend-ci
 
-    if: github.ref == 'refs/heads/develop'
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/feature/ci-cd'
 
     runs-on: ubuntu-latest
 
@@ -62,16 +62,16 @@ jobs:
           docker push ghcr.io/remakek/coverhub-backend:develop
 
       - name: Inspect frontend image
-          run: |
-            docker image inspect ghcr.io/remakek/coverhub-frontend:develop --format '{{json .Config.Labels}}'
+        run: |
+          docker image inspect ghcr.io/remakek/coverhub-frontend:develop --format '{{json .Config.Labels}}'
 
       - name: Push frontend image
-          run: |
-            docker --debug push ghcr.io/remakek/coverhub-frontend:develop
+        run: |
+          docker --debug push ghcr.io/remakek/coverhub-frontend:develop
 
   deploy:
     needs: publish
-    if: github.ref == 'refs/heads/develop'
+    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/feature/ci-cd'
 
     runs-on:
       - self-hosted
@@ -85,7 +85,7 @@ jobs:
       - name: Login to GHCR
         uses: docker/login-action@v3
         with:
-           registry: ghcr.io
+          registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
