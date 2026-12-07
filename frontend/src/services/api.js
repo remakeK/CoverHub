@@ -1,15 +1,13 @@
-export async function post(path, payload) {
-  const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/$/, '')
+const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:8080').replace(/\/+$/, '').replace(/\/api$/, '')
+
+async function request(path, options) {
   let response
 
   try {
-    response = await fetch(baseUrl + path, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-  } catch {
-    throw new Error('Не удалось подключиться к серверу. Попробуйте ещё раз.')
+    response = await fetch(baseUrl + '/api' + path, options)
+  } catch (error) {
+    if (options.signal?.aborted) throw error
+    throw new Error('Не удалось подключиться к серверу. Попробуйте ещё раз.', { cause: error })
   }
 
   if (!response.ok) {
@@ -30,4 +28,16 @@ export async function post(path, payload) {
 
   if (response.status === 204) return null
   return response.headers.get('content-type')?.includes('json') ? response.json() : response.text()
+}
+
+export function get(path, signal) {
+  return request(path, { signal })
+}
+
+export function post(path, payload) {
+  return request(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
 }

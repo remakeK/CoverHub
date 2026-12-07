@@ -27,7 +27,7 @@ public class Cover {
     private String description;
 
     @Column
-    private String thumbnailUrl;
+    private String thumbnailObjectKey;
 
     @Column
     private String videoHlsMasterObjectKey;

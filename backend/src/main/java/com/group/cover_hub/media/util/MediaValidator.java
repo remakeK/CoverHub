@@ -1,14 +1,18 @@
 package com.group.cover_hub.media.util;
 
+import com.group.cover_hub.exception.UnsupportedMediaTypeException;
+import com.group.cover_hub.model.enums.MediaType;
 import com.group.cover_hub.model.enums.SupportedAudioType;
 import com.group.cover_hub.model.enums.SupportedImageType;
 import com.group.cover_hub.model.enums.SupportedVideoType;
-import org.springframework.stereotype.Component;
+import lombok.AccessLevel;
+import lombok.NoArgsConstructor;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.file.Path;
 import java.util.Locale;
 
-@Component
+@NoArgsConstructor(access = AccessLevel.PRIVATE)
 public class MediaValidator {
     public static boolean isSupportedAudioExtension(String extension) {
         try {
@@ -71,5 +75,47 @@ public class MediaValidator {
                 || name.endsWith(".m4s")
                 || name.endsWith(".mp4")
                 || name.endsWith(".aac");
+    }
+
+    public static void validate(
+            MultipartFile file,
+            MediaType mediaType,
+            String extension
+    ) {
+
+        if (extension.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Файл не имеет расширения"
+            );
+        }
+
+        String mimeType = file.getContentType();
+        if (mimeType == null || mimeType.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Не удалось определить MIME-тип файла: " + mimeType
+            );
+        }
+
+        mimeType = mimeType.toLowerCase(Locale.ROOT);
+
+        boolean valid = switch (mediaType) {
+            case AUDIO ->
+                    MediaValidator.isSupportedAudioExtension(extension)
+                            && MediaValidator.isSupportedAudioMime(mimeType);
+
+            case VIDEO ->
+                    MediaValidator.isSupportedVideoExtension(extension)
+                            && mimeType.equals("video/mp4");
+
+            case IMAGE ->
+                    MediaValidator.isSupportedImageExtension(extension)
+                            && MediaValidator.isSupportedImageMime(mimeType);
+        };
+
+        if (!valid) {
+            throw new UnsupportedMediaTypeException(
+                    "Недопустимое сочетание расширения и MIME-типа"
+            );
+        }
     }
 }
