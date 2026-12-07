@@ -1,0 +1,75 @@
+name: Staging CD
+
+on:
+  workflow_run:
+    workflows:
+      - Backend CI
+    types:
+      - completed
+    branches:
+      - develop
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverhub-staging
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push'
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build Docker image
+        run: |
+          docker build -t ghcr.io/remakek/coverhub-backend:develop ./backend
+
+      - name: Push Docker image
+        run: |
+          docker push ghcr.io/remakek/coverhub-backend:develop
+
+  deploy:
+    needs: publish
+
+    runs-on:
+      - self-hosted
+      - coverhub-deploy
+
+    permissions:
+      contents: read
+      packages: read
+
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Deploy backend
+        working-directory: /home/remake/apps/coverhub
+        run: |
+          docker compose pull backend
+          docker compose up -d
+          docker compose ps
