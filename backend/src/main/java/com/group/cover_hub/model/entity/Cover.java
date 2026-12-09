@@ -38,6 +38,9 @@ public class Cover {
     @Column
     private String youtubeUrl;
 
+    @Column
+    private long views = 0;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CoverStatus status;

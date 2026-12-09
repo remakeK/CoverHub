@@ -1,8 +1,11 @@
 package com.group.cover_hub.repository;
 
 import com.group.cover_hub.model.entity.Cover;
+import com.group.cover_hub.model.enums.CoverStatus;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -16,6 +19,31 @@ public interface CoverRepository extends JpaRepository<Cover, Long> {
     );
 
     boolean existsByOriginalTrack_Id(Long originalTrackId);
+
+    long countByCreator_IdAndStatus(Long userId, CoverStatus status);
+
+    @Query("""
+    SELECT COUNT(r)
+    FROM Rating r
+    WHERE r.cover.creator.id = :userId
+    AND r.cover.status = :status
+    AND r.rating = true
+    """)
+    long countLikesByCreatorIdAndStatus(
+            @Param("userId") Long userId,
+            @Param("status") CoverStatus status
+    );
+
+    @Query("""
+    SELECT COALESCE(SUM(c.views), 0)
+    FROM Cover c
+    WHERE c.creator.id = :userId
+    AND c.status = :status
+    """)
+    long sumViewsByCreatorIdAndStatus(
+            @Param("userId") Long userId,
+            @Param("status") CoverStatus status
+    );
 
     @EntityGraph(attributePaths = "mediaAssets")
     List<Cover> findAllByCreator_IdOrderByCreatedAtDesc(Long creatorId);

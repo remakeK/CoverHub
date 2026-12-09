@@ -1,0 +1,12 @@
+ALTER TABLE covers
+RENAME COLUMN likes TO views;
+
+UPDATE covers
+SET views = 0
+WHERE views IS NULL;
+
+ALTER TABLE covers
+ALTER COLUMN views SET DEFAULT 0;
+
+ALTER TABLE covers
+ALTER COLUMN views SET NOT NULL;

@@ -64,6 +64,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                     .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                     .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/users/all"
+                        ).hasRole("ADMIN")
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/api/users/**"
+                        ).permitAll()
                     .requestMatchers("/api/musicbrainz/**").permitAll()
                     .requestMatchers("/api/tracks/**").permitAll()
                     .requestMatchers("/api/categories/**").permitAll()

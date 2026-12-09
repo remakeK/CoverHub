@@ -118,6 +118,18 @@ public class CoverService {
         }
     }
 
+    public Long countPublishedCoversByUserId(Long userId){
+        return coverRepository.countByCreator_IdAndStatus(userId, CoverStatus.PUBLISHED);
+    }
+
+    public Long getAllViews(Long userId){
+        return coverRepository.sumViewsByCreatorIdAndStatus(userId, CoverStatus.PUBLISHED);
+    }
+
+    public Long getAllLikes(Long userId){
+        return coverRepository.countLikesByCreatorIdAndStatus(userId, CoverStatus.PUBLISHED);
+    }
+
     private boolean checkIfExists(
             String title,
             OriginalTrack originalTrack,
