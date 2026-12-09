@@ -1,6 +1,6 @@
 package com.group.cover_hub.media.util;
 
-import com.group.cover_hub.model.enums.MediaType;
+import com.group.cover_hub.common.model.enums.MediaType;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 

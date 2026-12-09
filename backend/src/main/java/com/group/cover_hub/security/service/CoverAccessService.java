@@ -1,10 +1,10 @@
 package com.group.cover_hub.security.service;
 
-import com.group.cover_hub.model.entity.Cover;
-import com.group.cover_hub.model.entity.User;
-import com.group.cover_hub.model.enums.CoverStatus;
-import com.group.cover_hub.model.enums.UserRole;
-import com.group.cover_hub.service.CrudLookupService;
+import com.group.cover_hub.common.model.entity.Cover;
+import com.group.cover_hub.common.model.entity.User;
+import com.group.cover_hub.common.model.enums.CoverStatus;
+import com.group.cover_hub.common.model.enums.UserRole;
+import com.group.cover_hub.common.service.CrudLookupService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;

@@ -1,15 +1,15 @@
 package com.group.cover_hub.musicbrainz.service;
 
-import com.group.cover_hub.model.dto.response.ArtistResponse;
-import com.group.cover_hub.model.entity.OriginalArtist;
-import com.group.cover_hub.model.entity.OriginalTrack;
-import com.group.cover_hub.model.enums.OriginalTrackStatus;
+import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
+import com.group.cover_hub.common.model.entity.OriginalArtist;
+import com.group.cover_hub.common.model.entity.OriginalTrack;
+import com.group.cover_hub.common.model.enums.OriginalTrackStatus;
 import com.group.cover_hub.musicbrainz.dto.request.OriginalTrackRequest;
 import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
 import com.group.cover_hub.musicbrainz.util.TrackTitleNormalizer;
-import com.group.cover_hub.repository.OriginalArtistRepository;
-import com.group.cover_hub.repository.OriginalTrackRepository;
-import com.group.cover_hub.service.CrudLookupService;
+import com.group.cover_hub.common.repository.OriginalArtistRepository;
+import com.group.cover_hub.common.repository.OriginalTrackRepository;
+import com.group.cover_hub.common.service.CrudLookupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

@@ -1,6 +1,6 @@
 package com.group.cover_hub.security.controller;
 
-import com.group.cover_hub.model.dto.response.AccountResponse;
+import com.group.cover_hub.user.dto.response.AccountResponse;
 import com.group.cover_hub.security.dto.request.LoginRequest;
 import com.group.cover_hub.security.dto.request.RegisterRequest;
 import com.group.cover_hub.security.dto.response.TokenPair;

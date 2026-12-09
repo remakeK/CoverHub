@@ -1,8 +1,8 @@
 package com.group.cover_hub.initializer;
 
-import com.group.cover_hub.model.entity.Category;
-import com.group.cover_hub.model.enums.CategoryTitle;
-import com.group.cover_hub.repository.CategoryRepository;
+import com.group.cover_hub.common.model.entity.Category;
+import com.group.cover_hub.common.model.enums.CategoryTitle;
+import com.group.cover_hub.common.repository.CategoryRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

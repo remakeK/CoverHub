@@ -1,6 +1,6 @@
 package com.group.cover_hub.security.service;
 
-import com.group.cover_hub.model.entity.User;
+import com.group.cover_hub.common.model.entity.User;
 import com.group.cover_hub.security.CustomUserDetails;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;

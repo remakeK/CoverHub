@@ -1,10 +1,10 @@
 package com.group.cover_hub.media.cover;
 
-import com.group.cover_hub.exception.InvalidArgumentException;
+import com.group.cover_hub.common.exception.InvalidArgumentException;
 import com.group.cover_hub.media.infrastructure.MinioStorageService;
 import com.group.cover_hub.media.util.MediaObjectKeys;
-import com.group.cover_hub.model.dto.response.HlsFileResponse;
-import com.group.cover_hub.model.enums.MediaType;
+import com.group.cover_hub.media.dto.response.HlsFileResponse;
+import com.group.cover_hub.common.model.enums.MediaType;
 import com.group.cover_hub.security.service.CoverAccessService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

@@ -3,12 +3,12 @@ package com.group.cover_hub.media.cover;
 import com.group.cover_hub.media.infrastructure.ImageProcessingService;
 import com.group.cover_hub.media.infrastructure.TemporaryFileService;
 import com.group.cover_hub.media.util.MediaObjectKeys;
-import com.group.cover_hub.model.entity.Cover;
-import com.group.cover_hub.model.enums.MediaType;
-import com.group.cover_hub.model.enums.ProcessingType;
-import com.group.cover_hub.repository.CoverRepository;
-import com.group.cover_hub.repository.MediaAssetRepository;
-import com.group.cover_hub.service.CrudLookupService;
+import com.group.cover_hub.common.model.entity.Cover;
+import com.group.cover_hub.common.model.enums.MediaType;
+import com.group.cover_hub.common.model.enums.ProcessingType;
+import com.group.cover_hub.common.repository.CoverRepository;
+import com.group.cover_hub.common.repository.MediaAssetRepository;
+import com.group.cover_hub.common.service.CrudLookupService;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 

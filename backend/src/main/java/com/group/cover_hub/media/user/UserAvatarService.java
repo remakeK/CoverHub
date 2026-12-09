@@ -1,17 +1,17 @@
 package com.group.cover_hub.media.user;
 
-import com.group.cover_hub.exception.ResourceNotFoundException;
-import com.group.cover_hub.exception.StorageException;
+import com.group.cover_hub.common.exception.ResourceNotFoundException;
+import com.group.cover_hub.common.exception.StorageException;
 import com.group.cover_hub.media.infrastructure.ImageProcessingService;
 import com.group.cover_hub.media.infrastructure.MinioStorageService;
 import com.group.cover_hub.media.infrastructure.TemporaryFileService;
 import com.group.cover_hub.media.util.MediaObjectKeys;
 import com.group.cover_hub.media.util.MediaValidator;
-import com.group.cover_hub.model.entity.User;
-import com.group.cover_hub.model.enums.MediaType;
-import com.group.cover_hub.model.enums.ProcessingType;
+import com.group.cover_hub.common.model.entity.User;
+import com.group.cover_hub.common.model.enums.MediaType;
+import com.group.cover_hub.common.model.enums.ProcessingType;
 import com.group.cover_hub.security.service.CurrentUserService;
-import com.group.cover_hub.service.CrudLookupService;
+import com.group.cover_hub.common.service.CrudLookupService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

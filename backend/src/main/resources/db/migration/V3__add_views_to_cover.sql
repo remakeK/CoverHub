@@ -1,0 +1,2 @@
+ALTER TABLE covers
+ADD COLUMN likes BIGINT;
