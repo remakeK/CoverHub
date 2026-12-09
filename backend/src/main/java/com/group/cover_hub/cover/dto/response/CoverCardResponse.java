@@ -6,7 +6,7 @@ import com.group.cover_hub.common.model.enums.MediaType;
 
 import java.util.Map;
 
-public record MyCoverResponse(
+public record CoverCardResponse(
         Long id,
         String title,
         String thumbnailUrl,

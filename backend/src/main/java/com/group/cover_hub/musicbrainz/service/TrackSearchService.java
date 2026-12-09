@@ -2,6 +2,8 @@ package com.group.cover_hub.musicbrainz.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.group.cover_hub.common.exception.InvalidArgumentException;
+import com.group.cover_hub.common.model.enums.SearchType;
+import com.group.cover_hub.common.service.PageService;
 import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
 import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.musicbrainz.dto.response.TrackSearchResponse;
@@ -22,6 +24,7 @@ import java.util.*;
 @Slf4j
 public class TrackSearchService {
     private final MusicBrainzService musicBrainzService;
+    private final PageService pageService;
 
     private final Cache<SearchKey, List<TrackSearchResponse>> searchCache;
 
@@ -30,41 +33,12 @@ public class TrackSearchService {
             String artist,
             int page,
             int size
-    ){
-        if (page < 0) {
-            throw new InvalidArgumentException(
-                    "page",
-                    "INVALID_PAGE",
-                    "Номер страницы не может быть отрицательным"
-            );
-        }
-
-        if (size < 1 || size > 100) {
-            throw new InvalidArgumentException(
-                    "size",
-                    "INVALID_PAGE_SIZE",
-                    "Размер страницы должен быть от 1 до 100"
-            );
-        }
+    ) {
+        pageService.validate(page, size, SearchType.TRACKS);
 
         List<TrackSearchResponse> tracks = getTracks(title, artist);
 
-        int totalElements = tracks.size();
-
-        int totalPages = (int) Math.ceil((double) totalElements / size);
-        int fromIndex = (int) Math.min((long) page * size, totalElements);
-        int toIndex = Math.min(fromIndex + size, totalElements);
-
-        List<TrackSearchResponse> content =
-                List.copyOf(tracks.subList(fromIndex, toIndex));
-
-        return new PageResponse<>(
-                content,
-                page,
-                size,
-                totalElements,
-                totalPages
-        );
+        return pageService.createResponse(page, size, tracks);
     }
 
     public List<TrackSearchResponse> getTracks(

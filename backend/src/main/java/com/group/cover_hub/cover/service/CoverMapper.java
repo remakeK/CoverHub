@@ -1,7 +1,7 @@
 package com.group.cover_hub.cover.service;
 
 import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
-import com.group.cover_hub.cover.dto.response.MyCoverResponse;
+import com.group.cover_hub.cover.dto.response.CoverCardResponse;
 import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.entity.MediaAsset;
 import com.group.cover_hub.common.model.enums.MediaStatus;
@@ -13,7 +13,7 @@ import java.util.Map;
 
 @Component
 public class CoverMapper {
-    public MyCoverResponse toMyCoverResponse(Cover cover) {
+    public CoverCardResponse toCoverCardResponse(Cover cover) {
         Map<MediaType, MediaStatus> mediaStatuses =
                 new EnumMap<>(MediaType.class);
 
@@ -24,7 +24,7 @@ public class CoverMapper {
             );
         }
 
-        return new MyCoverResponse(
+        return new CoverCardResponse(
                 cover.getId(),
                 cover.getTitle(),
                 getThumbnailUrl(cover),

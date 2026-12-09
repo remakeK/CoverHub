@@ -2,6 +2,8 @@ package com.group.cover_hub.common.repository;
 
 import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.enums.CoverStatus;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -44,6 +46,8 @@ public interface CoverRepository extends JpaRepository<Cover, Long> {
             @Param("userId") Long userId,
             @Param("status") CoverStatus status
     );
+
+    Page<Cover> findAllByCreator_IdAndStatus(Long userId, CoverStatus status, Pageable pageable);
 
     @EntityGraph(attributePaths = "mediaAssets")
     List<Cover> findAllByCreator_IdOrderByCreatedAtDesc(Long creatorId);

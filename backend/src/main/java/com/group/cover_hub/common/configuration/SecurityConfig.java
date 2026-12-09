@@ -62,26 +62,34 @@ public class SecurityConfig {
                         .accessDeniedHandler(jwtAccessDeniedHandler))
 
                 .authorizeHttpRequests(auth -> auth
-                    .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                    .requestMatchers("/api/auth/**").permitAll()
+                        .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                        .requestMatchers("/api/auth/**").permitAll()
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/users/all"
                         ).hasRole("ADMIN")
+
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/users/**"
                         ).permitAll()
-                    .requestMatchers("/api/musicbrainz/**").permitAll()
-                    .requestMatchers("/api/tracks/**").permitAll()
-                    .requestMatchers("/api/categories/**").permitAll()
-                    .requestMatchers("/api/covers/media/*/hls/**").permitAll()
-                    .requestMatchers(
+
+                        .requestMatchers("/api/musicbrainz/**").permitAll()
+                        .requestMatchers("/api/tracks/**").permitAll()
+                        .requestMatchers("/api/categories/**").permitAll()
+
+                        .requestMatchers(
                                 HttpMethod.GET,
-                                "/api/covers/media/*/thumbnail/**"
+                                "/api/covers/media/*/hls/**",
+                                "/api/covers/media/*/thumbnail/**",
+                                "/api/covers/user/{userId}"
                         ).permitAll()
-                    .requestMatchers("/api/admin/**").hasRole("ADMIN")
-                    .anyRequest().authenticated())
+
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
+                        .anyRequest().authenticated()
+                )
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())
                 .cors(Customizer.withDefaults())
