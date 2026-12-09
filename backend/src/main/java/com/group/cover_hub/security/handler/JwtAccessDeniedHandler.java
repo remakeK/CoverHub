@@ -1,7 +1,7 @@
 package com.group.cover_hub.security.handler;
 
-import com.group.cover_hub.exception.dto.ApiError;
-import com.group.cover_hub.exception.dto.ErrorResponse;
+import com.group.cover_hub.common.exception.dto.ApiError;
+import com.group.cover_hub.common.exception.dto.ErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;

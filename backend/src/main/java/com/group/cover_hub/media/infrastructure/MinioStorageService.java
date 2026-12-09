@@ -1,8 +1,7 @@
 package com.group.cover_hub.media.infrastructure;
 
-import com.group.cover_hub.exception.ResourceNotFoundException;
-import com.group.cover_hub.exception.StorageException;
-import com.group.cover_hub.model.enums.*;
+import com.group.cover_hub.common.exception.ResourceNotFoundException;
+import com.group.cover_hub.common.exception.StorageException;
 import io.minio.*;
 import io.minio.errors.ErrorResponseException;
 import io.minio.messages.Item;

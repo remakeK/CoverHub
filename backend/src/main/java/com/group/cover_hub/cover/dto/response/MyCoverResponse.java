@@ -1,0 +1,16 @@
+package com.group.cover_hub.cover.dto.response;
+
+import com.group.cover_hub.common.model.enums.CoverStatus;
+import com.group.cover_hub.common.model.enums.MediaStatus;
+import com.group.cover_hub.common.model.enums.MediaType;
+
+import java.util.Map;
+
+public record MyCoverResponse(
+        Long id,
+        String title,
+        String thumbnailUrl,
+        CoverStatus status,
+        Map<MediaType, MediaStatus> mediaStatuses
+) {
+}

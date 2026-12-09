@@ -1,6 +1,6 @@
 package com.group.cover_hub.security.service;
 
-import com.group.cover_hub.exception.UnauthorizedException;
+import com.group.cover_hub.common.exception.UnauthorizedException;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;

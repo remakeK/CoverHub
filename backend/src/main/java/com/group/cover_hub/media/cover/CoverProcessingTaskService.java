@@ -1,12 +1,12 @@
 package com.group.cover_hub.media.cover;
 
-import com.group.cover_hub.exception.ResourceAlreadyHandled;
-import com.group.cover_hub.model.entity.MediaAsset;
-import com.group.cover_hub.model.enums.MediaStatus;
-import com.group.cover_hub.model.enums.MediaType;
-import com.group.cover_hub.repository.MediaAssetRepository;
+import com.group.cover_hub.common.exception.ResourceAlreadyHandled;
+import com.group.cover_hub.common.model.entity.MediaAsset;
+import com.group.cover_hub.common.model.enums.MediaStatus;
+import com.group.cover_hub.common.model.enums.MediaType;
+import com.group.cover_hub.common.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
-import com.group.cover_hub.service.CrudLookupService;
+import com.group.cover_hub.common.service.CrudLookupService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Service;

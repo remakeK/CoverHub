@@ -1,6 +1,6 @@
 package com.group.cover_hub.media.infrastructure;
 
-import com.group.cover_hub.model.enums.ProcessingType;
+import com.group.cover_hub.common.model.enums.ProcessingType;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;

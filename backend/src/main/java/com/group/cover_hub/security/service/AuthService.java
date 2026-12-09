@@ -1,14 +1,14 @@
 package com.group.cover_hub.security.service;
 
-import com.group.cover_hub.exception.ResourceAlreadyExistsException;
-import com.group.cover_hub.exception.UnauthorizedException;
-import com.group.cover_hub.model.dto.response.AccountResponse;
+import com.group.cover_hub.common.exception.ResourceAlreadyExistsException;
+import com.group.cover_hub.common.exception.UnauthorizedException;
+import com.group.cover_hub.user.dto.response.AccountResponse;
 import com.group.cover_hub.security.dto.request.RegisterRequest;
-import com.group.cover_hub.model.entity.RefreshSession;
-import com.group.cover_hub.model.entity.User;
-import com.group.cover_hub.model.enums.UserRole;
-import com.group.cover_hub.repository.RefreshSessionRepository;
-import com.group.cover_hub.repository.UserRepository;
+import com.group.cover_hub.common.model.entity.RefreshSession;
+import com.group.cover_hub.common.model.entity.User;
+import com.group.cover_hub.common.model.enums.UserRole;
+import com.group.cover_hub.common.repository.RefreshSessionRepository;
+import com.group.cover_hub.common.repository.UserRepository;
 import com.group.cover_hub.security.dto.response.TokenPair;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;

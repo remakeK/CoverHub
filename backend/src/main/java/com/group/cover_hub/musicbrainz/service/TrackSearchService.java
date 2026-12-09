@@ -1,9 +1,9 @@
 package com.group.cover_hub.musicbrainz.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
-import com.group.cover_hub.exception.InvalidArgumentException;
-import com.group.cover_hub.model.dto.response.ArtistResponse;
-import com.group.cover_hub.model.dto.response.PageResponse;
+import com.group.cover_hub.common.exception.InvalidArgumentException;
+import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
+import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.musicbrainz.dto.response.TrackSearchResponse;
 import com.group.cover_hub.musicbrainz.dto.other.SearchKey;
 import com.group.cover_hub.musicbrainz.dto.other.TrackKey;

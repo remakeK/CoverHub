@@ -1,8 +1,8 @@
 package com.group.cover_hub.media.controller;
 
 import com.group.cover_hub.media.cover.HlsStreamService;
-import com.group.cover_hub.model.dto.response.HlsFileResponse;
-import com.group.cover_hub.model.enums.MediaType;
+import com.group.cover_hub.media.dto.response.HlsFileResponse;
+import com.group.cover_hub.common.model.enums.MediaType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;

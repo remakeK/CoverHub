@@ -2,8 +2,8 @@ package com.group.cover_hub.media.controller;
 
 import com.group.cover_hub.media.cover.CoverMediaService;
 import com.group.cover_hub.media.cover.CoverProcessingTaskService;
-import com.group.cover_hub.model.enums.MediaStatus;
-import com.group.cover_hub.model.enums.MediaType;
+import com.group.cover_hub.common.model.enums.MediaStatus;
+import com.group.cover_hub.common.model.enums.MediaType;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;

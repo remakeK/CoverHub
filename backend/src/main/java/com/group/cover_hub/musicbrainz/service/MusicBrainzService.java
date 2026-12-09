@@ -1,6 +1,6 @@
 package com.group.cover_hub.musicbrainz.service;
 
-import com.group.cover_hub.exception.ExternalServiceException;
+import com.group.cover_hub.common.exception.ExternalServiceException;
 import com.group.cover_hub.musicbrainz.dto.response.MusicBrainzSearchResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
