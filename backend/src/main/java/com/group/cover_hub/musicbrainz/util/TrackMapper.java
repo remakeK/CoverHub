@@ -4,7 +4,9 @@ import com.group.cover_hub.common.model.entity.OriginalArtist;
 import com.group.cover_hub.common.model.entity.OriginalTrack;
 import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
 import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
+import org.springframework.stereotype.Component;
 
+@Component
 public class TrackMapper {
     public  OriginalTrackResponse toOriginalTrackResponse(OriginalTrack track){
         OriginalArtist artist = track.getOriginalArtist();
