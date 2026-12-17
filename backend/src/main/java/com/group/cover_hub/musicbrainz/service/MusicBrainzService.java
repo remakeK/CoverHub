@@ -18,12 +18,8 @@ public class MusicBrainzService {
     private final RestClient musicBrainzRestClient;
 
     public MusicBrainzSearchResponse searchRecordings(
-            String title,
-            String artist
+            String query
     ) {
-        String query = "recording:\"" + title
-                + "\" AND artist:\"" + artist + "\"";
-
         try {
             MusicBrainzSearchResponse response = musicBrainzRestClient.get()
                     .uri(uriBuilder -> uriBuilder

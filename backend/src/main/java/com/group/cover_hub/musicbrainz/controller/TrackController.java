@@ -18,13 +18,12 @@ public class TrackController {
 
     @GetMapping("/search")
     public PageResponse<TrackSearchResponse> search(
-            @RequestParam String title,
-            @RequestParam String artist,
+            @RequestParam String query,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size
     ) {
         return trackSearchService.search(
-                title, artist, page, size
+                query, page, size
         );
     }
 

@@ -29,48 +29,43 @@ public class TrackSearchService {
     private final Cache<SearchKey, List<TrackSearchResponse>> searchCache;
 
     public PageResponse<TrackSearchResponse> search(
-            String title,
-            String artist,
+            String query,
             int page,
             int size
     ) {
         pageService.validate(page, size, SearchType.TRACKS);
 
-        List<TrackSearchResponse> tracks = getTracks(title, artist);
+        List<TrackSearchResponse> tracks = getTracks(query);
 
         return pageService.createResponse(page, size, tracks);
     }
 
     public List<TrackSearchResponse> getTracks(
-            String title,
-            String artist
+            String query
     ) {
-        SearchKey key = new SearchKey(
-                normalizeQuery(title),
-                normalizeQuery(artist)
-        );
+        SearchKey key = new SearchKey(normalizeQuery(query));
 
         log.info("Поиск результатов в кеше: {}", key);
 
         return searchCache.get(
                 key,
-                k -> fetchTracks(k.title(), k.artist())
+                k -> fetchTracks(k.query())
         );
     }
 
     private List<TrackSearchResponse> fetchTracks(
-            String title,
-            String artist
+            String query
     ) {
-        log.info("Запрос к MusicBrainz: title={}, artist={}", title, artist);
+        log.info("Запрос к MusicBrainz: query={}", query);
 
         MusicBrainzSearchResponse response =
-                musicBrainzService.searchRecordings(title, artist);
+                musicBrainzService.searchRecordings(query);
 
         Map<TrackKey, TrackSearchResponse> uniqueTracks = new LinkedHashMap<>();
 
         for (MusicBrainzRecording recording : response.recordings()) {
-            if (recording.artistCredit() == null || recording.artistCredit().isEmpty()) {
+            if (recording.title() == null || recording.title().isBlank()
+                    || recording.artistCredit() == null || recording.artistCredit().isEmpty()) {
                 continue;
             }
 
@@ -80,7 +75,6 @@ public class TrackSearchService {
                 continue;
             }
 
-            String cleanTitle = TrackTitleNormalizer.cleanTitle(recording.title());
             String normalizedTitle = TrackTitleNormalizer.normalize(recording.title());
 
             TrackKey key = new TrackKey(mbArtist.id(), normalizedTitle);
@@ -92,7 +86,7 @@ public class TrackSearchService {
 
             TrackSearchResponse trackResponse =
                     new TrackSearchResponse(
-                            cleanTitle,
+                            recording.title(),
                             artistResponse
                     );
 
@@ -103,8 +97,15 @@ public class TrackSearchService {
     }
 
     private String normalizeQuery(String value) {
+        if (value == null || value.isBlank()) {
+            throw new InvalidArgumentException(
+                    "query",
+                    "QUERY_REQUIRED",
+                    "Строка поиска не может быть пустой"
+            );
+        }
+
         return value.strip()
-                .toLowerCase(Locale.ROOT)
                 .replaceAll("\\s+", " ");
     }
 }

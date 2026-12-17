@@ -44,9 +44,7 @@ public class OriginalTrackService {
 
         track.setOriginalArtist(artist);
         track.setStatus(OriginalTrackStatus.EMPTY);
-        track.setTitle(
-                TrackTitleNormalizer.cleanTitle(request.title())
-        );
+        track.setTitle(request.title());
         track.setNormalizedTitle(
                 TrackTitleNormalizer.normalize(request.title())
         );
