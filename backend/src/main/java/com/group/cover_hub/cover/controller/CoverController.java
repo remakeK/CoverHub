@@ -2,9 +2,12 @@ package com.group.cover_hub.cover.controller;
 
 import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.cover.dto.request.CoverCreateRequest;
+import com.group.cover_hub.cover.dto.request.CoverCategoryUpdateRequest;
 import com.group.cover_hub.cover.dto.request.CoverFilterRequest;
 import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
 import com.group.cover_hub.cover.dto.response.CoverCardResponse;
+import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
+import com.group.cover_hub.cover.dto.response.MyCoverResponse;
 import com.group.cover_hub.cover.enums.CoverSortType;
 import com.group.cover_hub.cover.service.CoverCreateDeleteService;
 import com.group.cover_hub.cover.service.CoverSearchService;
@@ -28,7 +31,7 @@ public class CoverController {
     private final CoverSearchService coverSearchService;
 
     @GetMapping("/me")
-    public List<CoverCardResponse> getMyCovers() {
+    public List<MyCoverResponse> getMyCovers() {
         return coverService.getMyCovers();
     }
 
@@ -39,6 +42,13 @@ public class CoverController {
             @RequestParam(defaultValue = "5") int size
     ) {
         return coverService.getPublishedCovers(userId, page, size);
+    }
+
+    @GetMapping("/{coverId}")
+    public CoverDetailsResponse getCover(
+            @PathVariable Long coverId
+    ) {
+        return coverService.getPublishedCover(coverId);
     }
 
     @PostMapping("/{coverId}")
@@ -67,6 +77,7 @@ public class CoverController {
         return coverSearchService.search(filter, sortType, page, size);
     }
 
+
     @PostMapping("/{coverId}/publish")
     public ResponseEntity<String> publishCover(
             @PathVariable Long coverId
@@ -75,6 +86,16 @@ public class CoverController {
 
         return ResponseEntity
                 .ok("Кавер успешно опубликован.");
+    }
+
+    @PatchMapping("/{coverId}/category")
+    public ResponseEntity<Void> updateCategory(
+            @PathVariable Long coverId,
+            @Valid @RequestBody CoverCategoryUpdateRequest request
+    ) {
+        coverService.updateCategory(coverId, request.categoryId());
+
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{coverId}")

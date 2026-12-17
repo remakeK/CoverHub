@@ -123,6 +123,15 @@ public class CoverSpecifications {
                         .in(categoryIds);
     }
 
+    public static Specification<Cover> hasOriginalTrackId(
+            Long originalTrackId
+    ) {
+        return (root, query, cb) -> cb.equal(
+                root.get("originalTrack").get("id"),
+                originalTrackId
+        );
+    }
+
     public static Specification<Cover> createdAfter(
             LocalDateTime from
     ) {

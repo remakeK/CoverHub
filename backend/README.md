@@ -8,6 +8,22 @@ Refresh-токен передаётся только в HTTP-only cookie `refres
 создаётся без флага `Secure`; в production следует задать
 `REFRESH_COOKIE_SECURE=true`.
 
+## Моковые данные для разработки
+
+Скрипт [load-mock-data.sql](scripts/load-mock-data.sql) не является миграцией:
+он создаёт два тестовых аккаунта, оригинальные треки и 16 опубликованных
+каверов со ссылками на YouTube, но без файлов в MinIO. Его можно запускать
+после миграций повторно — записи не дублируются.
+
+При стандартных настройках Docker Compose:
+
+```powershell
+cmd /c "docker compose exec -T postgres psql -U postgres -d cover-hub < backend\scripts\load-mock-data.sql"
+```
+
+Учётные записи: `demo.alina@example.test` и `demo.boris@example.test`; пароль
+для обеих — `password`.
+
 ## Авторизация
 
 ### Регистрация
@@ -272,6 +288,21 @@ YouTube либо аудио/видео-источника и после обра
 #### Ответ
 
 1. `200 OK` — `Кавер успешно опубликован.`
+
+### Изменение категории
+
+1. `PATCH /api/covers/{coverId}/category`
+
+Доступно автору кавера или администратору, в том числе для опубликованного
+кавера.
+
+#### Входные данные
+
+JSON: обязательный положительный `categoryId`.
+
+#### Ответ
+
+1. `204 No Content`
 
 ### Удаление
 
