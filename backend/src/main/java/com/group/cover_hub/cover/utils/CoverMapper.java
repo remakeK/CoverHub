@@ -3,6 +3,7 @@ package com.group.cover_hub.cover.utils;
 import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
 import com.group.cover_hub.cover.dto.response.CoverCardResponse;
 import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
+import com.group.cover_hub.cover.dto.response.MyCoverResponse;
 import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.entity.MediaAsset;
 import com.group.cover_hub.common.model.enums.MediaStatus;
@@ -41,6 +42,20 @@ public class CoverMapper {
                 cover.getOriginalTrack().getTitle(),
                 cover.getOriginalTrack().getOriginalArtist().getName(),
                 cover.getYoutubeUrl(),
+                cover.getStatus(),
+                toMediaStatuses(cover)
+        );
+    }
+
+    public MyCoverResponse toMyCoverResponse(Cover cover) {
+        return new MyCoverResponse(
+                cover.getId(),
+                cover.getTitle(),
+                cover.getCreator().getName(),
+                getThumbnailUrl(cover),
+                cover.getYoutubeUrl(),
+                cover.getLikes(),
+                cover.getViews(),
                 cover.getStatus(),
                 toMediaStatuses(cover)
         );

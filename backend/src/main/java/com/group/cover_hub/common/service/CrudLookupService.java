@@ -45,6 +45,7 @@ public class CrudLookupService {
                 .orElseThrow(() -> notFound("Оригинальный трек", id));
     }
 
+
     public MediaAsset findMediaAssetByCoverIdAndMediaType(
             Long coverId,
             MediaType mediaType
