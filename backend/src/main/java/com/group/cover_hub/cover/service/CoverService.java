@@ -3,16 +3,19 @@ package com.group.cover_hub.cover.service;
 import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.common.model.entity.Rating;
 import com.group.cover_hub.common.model.entity.User;
+import com.group.cover_hub.common.model.entity.Category;
 import com.group.cover_hub.common.model.enums.SearchType;
 import com.group.cover_hub.common.repository.RatingRepository;
 import com.group.cover_hub.common.service.PageService;
 import com.group.cover_hub.cover.dto.response.RatingResponse;
 import com.group.cover_hub.cover.utils.CoverMapper;
 import com.group.cover_hub.cover.dto.response.CoverCardResponse;
+import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
 import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.enums.CoverStatus;
 import com.group.cover_hub.common.repository.CoverRepository;
 import com.group.cover_hub.security.service.CurrentUserService;
+import com.group.cover_hub.security.service.CoverAccessService;
 import com.group.cover_hub.common.service.CrudLookupService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -35,8 +38,10 @@ public class CoverService {
     private final RatingRepository ratingRepository;
     private final CoverMapper coverMapper;
     private final PageService pageService;
+    private final CoverAccessService coverAccessService;
 
-    public List<CoverCardResponse> getMyCovers(){
+    @Transactional(readOnly = true)
+    public List<CoverCardResponse> getMyCovers() {
         Long currentUserId = currentUserService.getCurrentUserId();
 
         return coverRepository.findAllByCreator_IdOrderByCreatedAtDesc(currentUserId)
@@ -73,6 +78,15 @@ public class CoverService {
         return coverRepository.countByCreator_IdAndStatus(userId, CoverStatus.PUBLISHED);
     }
 
+    @Transactional(readOnly = true)
+    public CoverDetailsResponse getPublishedCover(Long coverId) {
+        Cover cover = crudLookupService.findCover(coverId);
+
+        coverStatusService.checkIfPublished(cover);
+
+        return coverMapper.toCoverDetailsResponse(cover);
+    }
+
     @Transactional
     public long increaseView(Long coverId) {
         Cover cover = crudLookupService.findCoverForUpdate(coverId);
@@ -82,6 +96,15 @@ public class CoverService {
         cover.setViews(cover.getViews() + 1);
 
         return cover.getViews();
+    }
+
+    @Transactional
+    public void updateCategory(Long coverId, Long categoryId) {
+        Cover cover = crudLookupService.findCover(coverId);
+        coverAccessService.checkOwnershipOrAdmin(cover);
+
+        Category category = crudLookupService.findCategory(categoryId);
+        cover.setCategory(category);
     }
 
     @Transactional
