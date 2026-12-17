@@ -18,12 +18,11 @@ Refresh-токен передаётся только в HTTP-only cookie `refres
 При стандартных настройках Docker Compose:
 
 ```powershell
-Get-Content backend/scripts/load-mock-data.sql | docker compose exec -T postgres psql -U postgres -d cover-hub
+cmd /c "docker compose exec -T postgres psql -U postgres -d cover-hub < backend\scripts\load-mock-data.sql"
 ```
 
 Учётные записи: `demo.alina@example.test` и `demo.boris@example.test`; пароль
-для обеих — `password`. Если имя БД или пользователь PostgreSQL отличаются,
-замени их в команде на свои значения.
+для обеих — `password`.
 
 ## Авторизация
 
