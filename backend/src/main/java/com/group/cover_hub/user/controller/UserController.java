@@ -33,6 +33,6 @@ public class UserController {
     public ResponseEntity<String> updateProfile(@Valid @RequestBody UpdateProfileInfoRequest request){
         userService.updateProfileInfo(request);
 
-        return ResponseEntity.ok("Профиль успешно обноввлен.");
+        return ResponseEntity.ok("Профиль успешно обновлен.");
     }
 }

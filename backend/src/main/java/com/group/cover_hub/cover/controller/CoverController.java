@@ -2,9 +2,12 @@ package com.group.cover_hub.cover.controller;
 
 import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.cover.dto.request.CoverCreateRequest;
+import com.group.cover_hub.cover.dto.request.CoverFilterRequest;
 import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
 import com.group.cover_hub.cover.dto.response.CoverCardResponse;
+import com.group.cover_hub.cover.enums.CoverSortType;
 import com.group.cover_hub.cover.service.CoverCreateDeleteService;
+import com.group.cover_hub.cover.service.CoverSearchService;
 import com.group.cover_hub.cover.service.CoverService;
 import com.group.cover_hub.cover.service.CoverStatusService;
 import jakarta.validation.Valid;
@@ -22,6 +25,7 @@ public class CoverController {
     private final CoverService coverService;
     private final CoverCreateDeleteService coverCreateDeleteService;
     private final CoverStatusService coverStatusService;
+    private final CoverSearchService coverSearchService;
 
     @GetMapping("/me")
     public List<CoverCardResponse> getMyCovers() {
@@ -37,6 +41,11 @@ public class CoverController {
         return coverService.getPublishedCovers(userId, page, size);
     }
 
+    @PostMapping("/{coverId}")
+    public long addView(@PathVariable Long coverId){
+        return coverService.increaseView(coverId);
+    }
+
     @PostMapping("/draft")
     public ResponseEntity<CoverCreateResponse> createCover(
             @Valid @RequestBody CoverCreateRequest request
@@ -46,6 +55,16 @@ public class CoverController {
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(response);
+    }
+
+    @GetMapping
+    public PageResponse<CoverCardResponse> getCovers(
+            @Valid @ModelAttribute CoverFilterRequest filter,
+            @RequestParam(defaultValue = "POPULAR") CoverSortType sortType,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "8") int size
+            ){
+        return coverSearchService.search(filter, sortType, page, size);
     }
 
     @PostMapping("/{coverId}/publish")

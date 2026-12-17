@@ -11,8 +11,8 @@ import java.util.List;
 @Service
 public class PageService {
     private static final int MAX_TRACKS_SIZE = 100;
-    private static final int MAX_COVERS_SIZE = 30;
-    private static final int MAX_COMMENTS_SIZE = 60;
+    private static final int MAX_COVERS_SIZE = 1024;
+    private static final int MAX_COMMENTS_SIZE = 2048;
 
     public void validate(int page, int size, SearchType searchType) {
         if (page < 0) {

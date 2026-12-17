@@ -52,4 +52,13 @@ public class CoverStatusService {
 
         cover.setStatus(CoverStatus.PUBLISHED);
     }
+
+    public void checkIfPublished(Cover cover){
+        if(cover.getStatus() != CoverStatus.PUBLISHED){
+            throw new ResourceConflictException(
+                    "COVER_NOT_PUBLISHED",
+                    "Кавер еще не опубликован"
+            );
+        }
+    }
 }

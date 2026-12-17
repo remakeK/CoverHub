@@ -34,6 +34,11 @@ public class CrudLookupService {
                 .orElseThrow(() -> notFound("Кавер", id));
     }
 
+    public Cover findCoverForUpdate(Long coverId) {
+        return coverRepository.findByIdForUpdate(coverId)
+                .orElseThrow(() -> notFound("Кавер", coverId));
+    }
+
     public OriginalTrack findOriginalTrack(Long id) {
         return originalTrackRepository
                 .findById(id)

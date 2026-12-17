@@ -2,9 +2,9 @@ package com.group.cover_hub.media.util;
 
 import com.group.cover_hub.common.exception.UnsupportedMediaTypeException;
 import com.group.cover_hub.common.model.enums.MediaType;
-import com.group.cover_hub.common.model.enums.SupportedAudioType;
-import com.group.cover_hub.common.model.enums.SupportedImageType;
-import com.group.cover_hub.common.model.enums.SupportedVideoType;
+import com.group.cover_hub.media.enums.SupportedAudioType;
+import com.group.cover_hub.media.enums.SupportedImageType;
+import com.group.cover_hub.media.enums.SupportedVideoType;
 import lombok.AccessLevel;
 import lombok.NoArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;

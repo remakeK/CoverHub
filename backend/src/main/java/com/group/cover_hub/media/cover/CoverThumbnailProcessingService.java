@@ -4,8 +4,10 @@ import com.group.cover_hub.media.infrastructure.ImageProcessingService;
 import com.group.cover_hub.media.infrastructure.TemporaryFileService;
 import com.group.cover_hub.media.util.MediaObjectKeys;
 import com.group.cover_hub.common.model.entity.Cover;
+import com.group.cover_hub.common.model.enums.CoverStatus;
+import com.group.cover_hub.common.model.enums.MediaStatus;
 import com.group.cover_hub.common.model.enums.MediaType;
-import com.group.cover_hub.common.model.enums.ProcessingType;
+import com.group.cover_hub.media.enums.ProcessingType;
 import com.group.cover_hub.common.repository.CoverRepository;
 import com.group.cover_hub.common.repository.MediaAssetRepository;
 import com.group.cover_hub.common.service.CrudLookupService;
@@ -63,5 +65,20 @@ public class CoverThumbnailProcessingService extends CoverMediaProcessingService
 
         cover.setThumbnailObjectKey(thumbnailKey);
         coverRepository.save(cover);
+    }
+
+    @Override
+    protected void afterProcessing(Long coverId, MediaType mediaType) {
+        boolean hasUnprocessedMedia = mediaAssetRepository
+                .existsByCover_IdAndMediaStatusNot(
+                        coverId,
+                        MediaStatus.PROCESSING_COMPLETED
+                );
+
+        if (!hasUnprocessedMedia) {
+            Cover cover = crudLookupService.findCover(coverId);
+            cover.setStatus(CoverStatus.PROCESSING_COMPLETED);
+            coverRepository.save(cover);
+        }
     }
 }

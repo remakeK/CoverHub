@@ -10,6 +10,7 @@ public record CoverCreateRequest(
         @Size(max = 128)
         String title,
 
+        @Size(max = 255)
         String description,
 
         @NotNull

@@ -9,7 +9,7 @@ import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.enums.CoverStatus;
 import com.group.cover_hub.common.model.enums.MediaStatus;
 import com.group.cover_hub.common.model.enums.MediaType;
-import com.group.cover_hub.common.model.enums.ProcessingType;
+import com.group.cover_hub.media.enums.ProcessingType;
 import com.group.cover_hub.common.repository.CoverRepository;
 import com.group.cover_hub.common.repository.MediaAssetRepository;
 import com.group.cover_hub.common.service.CrudLookupService;
@@ -19,7 +19,6 @@ import org.springframework.stereotype.Service;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.EnumSet;
 import java.util.Locale;
 import java.util.stream.Stream;
 
@@ -144,12 +143,8 @@ public class CoverHlsProcessingService extends CoverMediaProcessingService {
     ) {
         boolean hasUnprocessedMedia =
                 mediaAssetRepository
-                        .existsByCover_IdAndMediaTypeInAndMediaStatusNot(
+                        .existsByCover_IdAndMediaStatusNot(
                                 coverId,
-                                EnumSet.of(
-                                        MediaType.AUDIO,
-                                        MediaType.VIDEO
-                                ),
                                 MediaStatus.PROCESSING_COMPLETED
                         );
 

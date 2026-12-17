@@ -9,7 +9,7 @@ import com.group.cover_hub.media.util.MediaObjectKeys;
 import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.common.model.entity.User;
 import com.group.cover_hub.common.model.enums.MediaType;
-import com.group.cover_hub.common.model.enums.ProcessingType;
+import com.group.cover_hub.media.enums.ProcessingType;
 import com.group.cover_hub.security.service.CurrentUserService;
 import com.group.cover_hub.common.service.CrudLookupService;
 import jakarta.transaction.Transactional;

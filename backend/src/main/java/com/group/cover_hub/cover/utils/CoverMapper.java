@@ -1,4 +1,4 @@
-package com.group.cover_hub.cover.service;
+package com.group.cover_hub.cover.utils;
 
 import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
 import com.group.cover_hub.cover.dto.response.CoverCardResponse;

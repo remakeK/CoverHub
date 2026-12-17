@@ -2,5 +2,11 @@
 storage/
 video-test/
 audio-test/
-test/
+/test/
 temp.txt
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.ipr
+*.iws
