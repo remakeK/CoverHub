@@ -81,6 +81,11 @@ public class SecurityConfig {
 
                         .requestMatchers(
                                 HttpMethod.GET,
+                                "/api/covers"
+                        ).permitAll()
+
+                        .requestMatchers(
+                                HttpMethod.GET,
                                 "/api/covers/media/*/hls/**",
                                 "/api/covers/media/*/thumbnail/**",
                                 "/api/covers/user/{userId}"
