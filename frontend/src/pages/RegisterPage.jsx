@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router'
 import { AuthContent } from '../components/auth/AuthLayout'
 import FormField from '../components/ui/FormField'
 import { register } from '../services/authService'
-import { rememberAccountName } from '../utils/accountName'
+import { formErrors } from '../services/api'
 import { validateRegistration } from '../utils/validators'
 
 export default function RegisterPage() {
@@ -33,10 +33,9 @@ export default function RegisterPage() {
     setPending(true)
     try {
       await register({ name: data.name.trim(), email: data.email.trim(), password: data.password })
-      rememberAccountName(data.email, data.name.trim())
       navigate('/login', { replace: true, state: { registered: true } })
     } catch (error) {
-      setErrors(error.status === 409 ? { email: 'Этот email уже зарегистрирован' } : { server: error.message })
+      setErrors(formErrors(error, ['name', 'email', 'password']))
     } finally {
       setPending(false)
     }

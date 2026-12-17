@@ -12,8 +12,8 @@ const dates = [
   { value: '', label: 'За всё время' },
 ]
 
-export default function CatalogFilters({ value, onChange, onApply, onReset }) {
-  const originals = value.kind === 'songs'
+export default function CatalogFilters({ value, onChange, onApply, onReset, coversDisabled, categoriesReady }) {
+  const originals = value.kind === 'songs' || coversDisabled
 
   function change(key, next) {
     onChange({ ...value, [key]: next })
@@ -57,7 +57,7 @@ export default function CatalogFilters({ value, onChange, onApply, onReset }) {
       <h2>Фильтры</h2>
       <fieldset><legend>Что показывать</legend>{radioGroup('kind', kinds)}</fieldset>
       <fieldset disabled={originals}><legend>Формат</legend>{['Аудио', 'Видео'].map((label) => checkbox('formats', label))}</fieldset>
-      <fieldset disabled={originals}><legend>Исполнение кавера</legend>{performances.map((label) => checkbox('performances', label))}</fieldset>
+      <fieldset disabled={originals || !categoriesReady}><legend>Исполнение кавера</legend>{performances.map((label) => checkbox('performances', label))}</fieldset>
       <div className="date-filter">
         <span>Дата добавления</span>
         <SelectMenu label="Дата добавления" disabled={originals} value={originals ? '' : value.days}
@@ -67,7 +67,7 @@ export default function CatalogFilters({ value, onChange, onApply, onReset }) {
         {radioGroup('rating', ratings)}
       </fieldset>
       <div className="filter-actions">
-        <button className="button primary">Применить</button>
+        <button className="button primary" disabled={originals}>Применить</button>
         <button className="button" type="button" onClick={onReset}>Сбросить</button>
       </div>
     </form>

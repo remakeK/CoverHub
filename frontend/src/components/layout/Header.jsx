@@ -4,7 +4,7 @@ import { useAuth } from '../../context/authSession'
 import ProfileAvatar from '../profile/ProfileAvatar'
 
 export default function Header() {
-  const { user, signOut } = useAuth()
+  const { user } = useAuth()
 
   return (
     <header className="site-header">
@@ -16,11 +16,10 @@ export default function Header() {
         </nav>
         <div className="header-actions">
           {user ? <>
-            <UploadCoverLink />
+            <UploadCoverLink to="/my-covers" label="Загрузка кавера" />
             <Link className="header-profile-link" to="/profile" aria-label="Мой профиль">
               <ProfileAvatar className="header-avatar" name={user.profile.name || user.name} photo={user.profile.photo} />
             </Link>
-            <button className="button" type="button" onClick={signOut}>Выйти</button>
           </> : <>
             <Link className="button" to="/login">Войти</Link>
             <Link className="button primary" to="/register">Регистрация</Link>

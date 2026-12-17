@@ -1,31 +1,99 @@
-import { Link, Navigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router'
+import CoverCard from '../components/covers/CoverCard'
 import ProfileAvatar from '../components/profile/ProfileAvatar'
+import ConfirmDialog from '../components/ui/ConfirmDialog'
 import { useAuth } from '../context/authSession'
+import { apiUrl } from '../services/api'
+import { getProfile, getProfileCovers } from '../services/userService'
+import { formatNumber } from '../utils/formatNumber'
 
-export default function ProfilePage() {
-  const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
-  const { name, bio, photo } = user.profile
+function Profile({ id, currentUser }) {
+  const { signOut, sessionError } = useAuth()
+  const navigate = useNavigate()
+  const [confirmExit, setConfirmExit] = useState(false)
+  const [exiting, setExiting] = useState(false)
+  const [profile, setProfile] = useState(currentUser?.publicProfile ?? null)
+  const [covers, setCovers] = useState(null)
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState(false)
+  const ownProfile = currentUser?.publicProfile
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    Promise.all([ownProfile ?? getProfile(id, signal), getProfileCovers(id, 0, signal)])
+      .then(([nextProfile, nextCovers]) => {
+        if (!signal.aborted) {
+          setProfile(nextProfile)
+          setCovers(nextCovers)
+        }
+      }).catch((error) => { if (!signal.aborted) setError(error.message) })
+    return () => controller.abort()
+  }, [id, ownProfile])
+
+  async function exitProfile() {
+    setConfirmExit(false)
+    setExiting(true)
+    if (await signOut()) navigate('/', { replace: true })
+    else setExiting(false)
+  }
+
+  async function more() {
+    setPending(true)
+    setError('')
+    try {
+      const next = await getProfileCovers(id, covers.page + 1)
+      setCovers({ ...next, content: [...covers.content, ...next.content] })
+    } catch (error) {
+      setError(error.message)
+    } finally {
+      setPending(false)
+    }
+  }
 
   return (
     <main className="profile-page">
-      <section className="profile-summary" aria-labelledby="profile-title">
-        <ProfileAvatar className="profile-avatar-large" name={name} photo={photo} />
-        <div className="profile-info">
-          <h1 id="profile-title">{name || 'Мой профиль'}</h1>
-          {bio && <p>{bio}</p>}
-        </div>
-        <Link className="button profile-edit-link" to="/profile/edit">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-            <path d="m4 16 11-11 4 4L8 20H4Z M13 7l4 4" />
-          </svg>
-          Редактировать профиль
-        </Link>
-      </section>
-      <section className="profile-covers" aria-labelledby="profile-covers">
-        <h2 id="profile-covers">{name ? 'Каверы ' + name : 'Мои каверы'}</h2>
-        <p>Пока нет опубликованных каверов.</p>
-      </section>
+      {error && <p role="alert">{error}</p>}
+      {currentUser && sessionError && <p className="field-error" role="alert">{sessionError}</p>}
+      {!profile && !error && <p role="status">Загружаем профиль…</p>}
+      {profile && <>
+        <section className="profile-summary" aria-labelledby="profile-title">
+          <ProfileAvatar className="profile-avatar-large" name={profile.name}
+            photo={currentUser ? currentUser.profile.photo : profile.avatarUrl && apiUrl(profile.avatarUrl)} />
+          <div className="profile-info">
+            <h1 id="profile-title">{profile.name}</h1>
+            {profile.description && <p>{profile.description}</p>}
+            <p>{formatNumber(profile.coverCount)} каверов · {formatNumber(profile.viewCount)} прослушиваний · {formatNumber(profile.likeCount)} лайков</p>
+          </div>
+          {currentUser && <div className="profile-actions">
+            <Link className="button profile-edit-link" to="/profile/edit">Редактировать профиль</Link>
+            <button className="button danger" type="button" disabled={exiting} onClick={() => setConfirmExit(true)}>
+              {exiting ? 'Выходим…' : 'Выйти'}
+            </button>
+          </div>}
+        </section>
+        <section className="profile-covers" aria-labelledby="profile-covers">
+          <h2 id="profile-covers">{currentUser ? 'Мои каверы' : 'Каверы пользователя'}</h2>
+          {covers && (covers.content.length ? <div className="cover-grid">
+            {covers.content.map((cover) => <CoverCard key={cover.id} cover={cover} server />)}
+          </div> : <p>Пока нет опубликованных каверов.</p>)}
+          {covers && covers.page + 1 < covers.totalPages &&
+            <button className="button" type="button" onClick={more} disabled={pending}>Показать ещё</button>}
+        </section>
+      </>}
+      {confirmExit && <ConfirmDialog title="Выйти из профиля?" confirmLabel="Выйти"
+        onCancel={() => setConfirmExit(false)} onConfirm={exitProfile}>
+        <p>Для загрузки каверов нужно будет войти снова.</p>
+      </ConfirmDialog>}
     </main>
   )
+}
+
+export default function ProfilePage() {
+  const { userId } = useParams()
+  const { user } = useAuth()
+  if (!userId && !user) return <Navigate to="/login" replace state={{ returnTo: '/profile' }} />
+  const id = userId || String(user.id)
+  return <Profile key={id} id={id} currentUser={String(user?.id) === id ? user : null} />
 }
