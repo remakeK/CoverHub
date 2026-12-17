@@ -12,6 +12,7 @@ import com.group.cover_hub.common.repository.CoverRepository;
 import com.group.cover_hub.common.service.CrudLookupService;
 import com.group.cover_hub.cover.dto.request.CoverCreateRequest;
 import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
+import com.group.cover_hub.cover.utils.CoverMapper;
 import com.group.cover_hub.media.cover.CoverMediaService;
 import com.group.cover_hub.media.util.YoutubeUrlValidator;
 import com.group.cover_hub.musicbrainz.service.OriginalTrackService;

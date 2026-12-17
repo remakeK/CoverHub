@@ -6,6 +6,7 @@ import com.group.cover_hub.musicbrainz.dto.request.OriginalTrackRequest;
 import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
 import com.group.cover_hub.musicbrainz.service.OriginalTrackService;
 import com.group.cover_hub.musicbrainz.service.TrackSearchService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,19 +19,18 @@ public class TrackController {
 
     @GetMapping("/search")
     public PageResponse<TrackSearchResponse> search(
-            @RequestParam String title,
-            @RequestParam String artist,
+            @RequestParam String query,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "5") int size
     ) {
         return trackSearchService.search(
-                title, artist, page, size
+                query, page, size
         );
     }
 
     @PostMapping("/info")
     public OriginalTrackResponse getTrackInfo(
-            @RequestBody OriginalTrackRequest request
+            @Valid @RequestBody OriginalTrackRequest request
     ){
         return originalTrackService.getTrackInfo(request);
     }

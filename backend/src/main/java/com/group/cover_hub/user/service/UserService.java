@@ -1,5 +1,7 @@
 package com.group.cover_hub.user.service;
 
+import com.group.cover_hub.security.service.CurrentUserService;
+import com.group.cover_hub.user.dto.request.UpdateProfileInfoRequest;
 import com.group.cover_hub.user.dto.response.AccountResponse;
 import com.group.cover_hub.user.dto.response.ExtendedUserProfileResponse;
 import com.group.cover_hub.common.model.entity.User;
@@ -8,6 +10,7 @@ import com.group.cover_hub.cover.service.CoverService;
 import com.group.cover_hub.common.service.CrudLookupService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -17,9 +20,9 @@ public class UserService {
     private final UserRepository userRepository;
     private final CrudLookupService crudLookupService;
     private final CoverService coverService;
+    private final CurrentUserService currentUserService;
     private final UserMapper userMapper;
 
-    //для тестов, не использовать в проде
     public List<AccountResponse> getAllUsers() {
         return userRepository.findAll()
                 .stream()
@@ -43,5 +46,18 @@ public class UserService {
         return userMapper.toExtendedUserProfileResponse(
                 user, coverCount, viewCount, likeCount
         );
+    }
+
+    @Transactional
+    public void updateProfileInfo(UpdateProfileInfoRequest request){
+        User user = currentUserService.getCurrentUser();
+
+        if (request.name() != null) {
+            user.setName(request.name().strip());
+        }
+
+        if (request.description() != null) {
+            user.setDescription(request.description().strip());
+        }
     }
 }

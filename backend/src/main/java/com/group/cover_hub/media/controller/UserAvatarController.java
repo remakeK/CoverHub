@@ -33,7 +33,7 @@ public class UserAvatarController {
                 .body(responseBody);
     }
 
-    @PostMapping("/avatar")
+    @PutMapping("/avatar")
     public ResponseEntity<String> uploadAvatar(@RequestParam MultipartFile file) {
         userAvatarService.uploadAvatar(file);
 

@@ -1,4 +1,4 @@
-package com.group.cover_hub.common.model.enums;
+package com.group.cover_hub.cover.enums;
 
 public enum CategoryTitle {
     FULL_COVER,

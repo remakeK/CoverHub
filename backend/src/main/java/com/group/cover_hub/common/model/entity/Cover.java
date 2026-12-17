@@ -41,6 +41,15 @@ public class Cover {
     @Column
     private long views = 0;
 
+    @Column(nullable = false)
+    private long likes = 0;
+
+    @Column(nullable = false)
+    private long dislikes = 0;
+
+    @Column(insertable = false, updatable = false)
+    private long popularity;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private CoverStatus status;
@@ -63,10 +72,10 @@ public class Cover {
     @OneToMany(mappedBy = "cover")
     private List<CoverPerformer> coverPerformers = new ArrayList<>();
 
-    @OneToMany(mappedBy = "cover")
+    @OneToMany(mappedBy = "cover", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<Rating> ratings = new ArrayList<>();
 
-    @OneToMany(mappedBy = "cover")
+    @OneToMany(mappedBy = "cover", cascade = CascadeType.REMOVE, orphanRemoval = true)
     private List<Comment> comments = new ArrayList<>();
 
     @OneToMany(mappedBy = "cover", cascade = CascadeType.ALL)

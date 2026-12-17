@@ -1,6 +1,6 @@
 package com.group.cover_hub.common.model.entity;
 
-import com.group.cover_hub.common.model.enums.CategoryTitle;
+import com.group.cover_hub.cover.enums.CategoryTitle;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

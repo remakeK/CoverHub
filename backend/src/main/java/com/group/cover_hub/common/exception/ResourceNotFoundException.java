@@ -8,7 +8,7 @@ public class ResourceNotFoundException extends RuntimeException {
     private String code;
 
     public ResourceNotFoundException(String message) {
-        this(null, "REOURCE_NOT_FOUND", message);
+        this(null, "RESOURCE_NOT_FOUND", message);
     }
 
     public ResourceNotFoundException(String field, String code, String message){

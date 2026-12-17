@@ -9,7 +9,10 @@ import java.util.Map;
 public record CoverCardResponse(
         Long id,
         String title,
+        String authorName,
         String thumbnailUrl,
+        long likes,
+        long views,
         CoverStatus status,
         Map<MediaType, MediaStatus> mediaStatuses
 ) {

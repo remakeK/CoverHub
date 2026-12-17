@@ -33,7 +33,7 @@ public class GlobalExceptionHandler
         return buildResponse(
                 HttpStatus.NOT_FOUND,
                 e.getField(),
-                e.getMessage(),
+                e.getCode(),
                 e.getMessage()
         );
     }

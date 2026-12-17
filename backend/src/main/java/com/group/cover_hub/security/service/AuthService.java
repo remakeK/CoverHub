@@ -128,12 +128,7 @@ public class AuthService {
         user.setRole(UserRole.ROLE_USER);
         user.setCreatedAt(LocalDateTime.now());
 
-        User savedUser = userRepository.saveAndFlush(user);
-
-        System.out.println(
-                "REGISTER SAVED: id=" + savedUser.getId()
-                        + ", email=" + savedUser.getEmail()
-        );
+        userRepository.save(user);
     }
 
     private RefreshSession validateRefreshSession(String refreshToken) {

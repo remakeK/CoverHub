@@ -1,4 +1,4 @@
-package com.group.cover_hub.common.model.enums;
+package com.group.cover_hub.media.enums;
 
 public enum SupportedAudioType {
     MP3,

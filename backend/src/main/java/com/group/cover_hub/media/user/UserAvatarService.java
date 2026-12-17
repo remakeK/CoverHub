@@ -9,7 +9,7 @@ import com.group.cover_hub.media.util.MediaObjectKeys;
 import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.common.model.entity.User;
 import com.group.cover_hub.common.model.enums.MediaType;
-import com.group.cover_hub.common.model.enums.ProcessingType;
+import com.group.cover_hub.media.enums.ProcessingType;
 import com.group.cover_hub.security.service.CurrentUserService;
 import com.group.cover_hub.common.service.CrudLookupService;
 import jakarta.transaction.Transactional;
@@ -33,7 +33,9 @@ public class UserAvatarService {
     private final TemporaryFileService temporaryFileService;
 
     private static final int MAX_AVATAR_SIZE_MB = 50;
-    private static final long MAX_AVATAR_SIZE = 50 * 1024 * 1024;
+
+    private static final long MAX_AVATAR_SIZE =
+            MAX_AVATAR_SIZE_MB * 1024L * 1024;
 
     @Transactional
     public void uploadAvatar(MultipartFile file) {
@@ -114,17 +116,6 @@ public class UserAvatarService {
         return minioStorageService.downloadObject(objectKey);
     }
 
-    private String updateAvatarKey(
-            Long userId,
-            String newObjectKey
-    ) {
-        User user = crudLookupService.findUser(userId);
-        String oldObjectKey = user.getPhotoObjectKey();
-
-        user.setPhotoObjectKey(newObjectKey);
-        return oldObjectKey;
-    }
-
     @Transactional
     public void deleteAvatar(){
         Long userId = currentUserService.getCurrentUserId();
@@ -162,5 +153,16 @@ public class UserAvatarService {
                     "Не удалось удалить объект {}", objectKey, e
             );
         }
+    }
+
+    private String updateAvatarKey(
+            Long userId,
+            String newObjectKey
+    ) {
+        User user = crudLookupService.findUser(userId);
+        String oldObjectKey = user.getPhotoObjectKey();
+
+        user.setPhotoObjectKey(newObjectKey);
+        return oldObjectKey;
     }
 }

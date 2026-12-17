@@ -23,8 +23,8 @@ services:
     command: server /data --address ":9010" --console-address ":9011"
     restart: unless-stopped
     environment:
-      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER}
-      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
     ports:
       - "9010:9010"
       - "9011:9011"

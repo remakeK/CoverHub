@@ -3,6 +3,28 @@
 Если не указано иное, эндпоинт требует `Authorization: Bearer <accessToken>`.
 Refresh-токен передаётся только в HTTP-only cookie `refreshToken`.
 
+Ошибки возвращаются в формате `{"status": 400, "errors": [{"field": "…",
+"code": "…", "message": "…"}]}`. Для локального HTTP-запуска cookie
+создаётся без флага `Secure`; в production следует задать
+`REFRESH_COOKIE_SECURE=true`.
+
+## Моковые данные для разработки
+
+Скрипт [load-mock-data.sql](scripts/load-mock-data.sql) не является миграцией:
+он создаёт два тестовых аккаунта, оригинальные треки и 16 опубликованных
+каверов со ссылками на YouTube, но без файлов в MinIO. Его можно запускать
+после миграций повторно — записи не дублируются.
+
+При стандартных настройках Docker Compose:
+
+```powershell
+Get-Content backend/scripts/load-mock-data.sql | docker compose exec -T postgres psql -U postgres -d cover-hub
+```
+
+Учётные записи: `demo.alina@example.test` и `demo.boris@example.test`; пароль
+для обеих — `password`. Если имя БД или пользователь PostgreSQL отличаются,
+замени их в команде на свои значения.
+
 ## Авторизация
 
 ### Регистрация
@@ -69,6 +91,34 @@ Cookie `refreshToken`.
 
 ## Пользователи
 
+### Профиль пользователя
+
+1. `GET /api/users/{userId}`
+
+Доступен без токена.
+
+#### Входные данные
+
+1. `userId` — id пользователя.
+
+#### Ответ
+
+`id`, `name`, `description`, `avatarUrl`, `createdAt`, `coverCount`,
+`viewCount`, `likeCount`.
+
+### Обновление своего профиля
+
+1. `PATCH /api/users/me`
+
+#### Входные данные
+
+JSON с необязательными полями `name` (непустая строка до 64 символов) и
+`description` (до 1024 символов). Можно передать одно из полей.
+
+#### Ответ
+
+1. `200 OK` — `Профиль успешно обновлен.`
+
 ### Список пользователей
 
 1. `GET /api/users/all`
@@ -99,7 +149,7 @@ Cookie `refreshToken`.
 
 ### Загрузка аватара
 
-1. `POST /api/users/media/avatar`
+1. `PUT /api/users/media/avatar`
 
 #### Входные данные
 
@@ -140,6 +190,58 @@ Multipart-параметр `file`: PNG или JPEG, не более 50 МБ.
 `OTHER`.
 
 ## Каверы
+
+### Поиск опубликованных каверов
+
+1. `GET /api/covers`
+
+#### Входные данные
+
+Необязательные query-параметры:
+
+1. `query` — слова для поиска по названию кавера, автору, оригинальному
+   треку или оригинальному артисту;
+2. `mediaTypes` — повторяемый параметр с `AUDIO` и/или `VIDEO`;
+3. `categoryIds` — повторяемый параметр с id категорий;
+4. `coverPeriod` — `ALL_TIME`, `TODAY`, `WEEK`, `MONTH` или `YEAR`;
+5. `ratingFilterRequest` — `ALL`, `POSITIVE` или `NEGATIVE`;
+6. `sortType` — `NEWEST`, `VIEWS`, `LIKES` или `POPULAR`, по умолчанию
+   `POPULAR`;
+7. `page` — номер страницы, по умолчанию `0`;
+8. `size` — размер страницы, по умолчанию `8`.
+
+#### Ответ
+
+`content`, `page`, `size`, `totalElements`, `totalPages`; элемент `content`:
+`id`, `title`, `thumbnailUrl`, `status`, `mediaStatuses`.
+
+### Опубликованные каверы пользователя
+
+1. `GET /api/covers/user/{userId}`
+
+Доступен без токена.
+
+#### Входные данные
+
+1. `userId` — id пользователя;
+2. `page` — номер страницы, по умолчанию `0`;
+3. `size` — размер страницы, по умолчанию `5`.
+
+#### Ответ
+
+Страница с теми же карточками, что и в поиске каверов.
+
+### Увеличение счётчика просмотров
+
+1. `POST /api/covers/{coverId}`
+
+#### Входные данные
+
+1. `coverId` — id опубликованного кавера.
+
+#### Ответ
+
+1. `200 OK` — новое число просмотров.
 
 ### Мои каверы
 
@@ -188,6 +290,21 @@ YouTube либо аудио/видео-источника и после обра
 
 1. `200 OK` — `Кавер успешно опубликован.`
 
+### Изменение категории
+
+1. `PATCH /api/covers/{coverId}/category`
+
+Доступно автору кавера или администратору, в том числе для опубликованного
+кавера.
+
+#### Входные данные
+
+JSON: обязательный положительный `categoryId`.
+
+#### Ответ
+
+1. `204 No Content`
+
 ### Удаление
 
 1. `DELETE /api/covers/{coverId}`
@@ -201,6 +318,24 @@ YouTube либо аудио/видео-источника и после обра
 #### Ответ
 
 1. `204 No Content`
+
+### Оценка кавера
+
+1. `PUT /api/covers/{coverId}/rating`
+2. `DELETE /api/covers/{coverId}/rating`
+
+Кавер должен быть опубликован. Один пользователь может оставить одну оценку:
+повторный `PUT` заменяет её, а `DELETE` удаляет. Операции идемпотентны.
+
+#### Входные данные
+
+Для `PUT`: query-параметр `rating` — `true` для лайка или `false` для
+дизлайка. Для `DELETE` дополнительных параметров нет.
+
+#### Ответ
+
+1. `200 OK` — JSON: `likes`, `dislikes`, `currentUserRating`; после удаления
+   `currentUserRating` равно `null`.
 
 ## Медиафайлы кавера
 
@@ -358,10 +493,9 @@ JSON `{ "status": "..." }`, где значение: `DRAFT`, `UPLOADED`, `QUEUE
 
 #### Входные данные
 
-1. `title` — обязательная строка поиска;
-2. `artist` — обязательная строка поиска;
-3. `page` — номер страницы, по умолчанию `0`;
-4. `size` — размер страницы, по умолчанию `5`.
+1. `query` — обязательная строка поиска по названию, исполнителю или обоим значениям;
+2. `page` — номер страницы, по умолчанию `0`;
+3. `size` — размер страницы, по умолчанию `5`.
 
 #### Ответ
 
@@ -374,7 +508,8 @@ JSON `{ "status": "..." }`, где значение: `DRAFT`, `UPLOADED`, `QUEUE
 
 #### Входные данные
 
-JSON: `title`, `artistMusicBrainzId` (UUID), `artistName`.
+JSON: обязательные `title` и `artistName` до 255 символов,
+`artistMusicBrainzId` (UUID).
 
 #### Ответ
 
@@ -405,8 +540,9 @@ JSON: `title`, `artistMusicBrainzId` (UUID), `artistName`.
 ## Кавер
 
 `id`, `title`, `description`, `thumbnailObjectKey`, `videoHlsMasterObjectKey`,
-`audioHlsMasterObjectKey`, `youtubeUrl`, `status`, `createdAt`, `creator`,
-`category`, `originalTrack`. Ключи обработки и `youtubeUrl` могут быть `null`.
+`audioHlsMasterObjectKey`, `youtubeUrl`, `views`, `likes`, `dislikes`,
+`popularity`, `status`, `createdAt`, `creator`, `category`, `originalTrack`.
+Ключи обработки и `youtubeUrl` могут быть `null`.
 
 ## Медиафайл
 
