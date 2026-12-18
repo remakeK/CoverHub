@@ -2,7 +2,7 @@ import { get, request } from './api'
 
 export async function searchOriginalTracks(query, page, signal) {
   const params = new URLSearchParams({
-    query: query.trim().replace(/\s+[—–-]\s+/g, ' '),
+    query: query.trim().replace(/\s+[—–-]\s+/, ' - '),
     page,
     size: 9,
   })
