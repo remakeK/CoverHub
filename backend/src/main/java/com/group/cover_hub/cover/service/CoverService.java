@@ -1,18 +1,13 @@
 package com.group.cover_hub.cover.service;
 
+import com.group.cover_hub.common.exception.InvalidArgumentException;
 import com.group.cover_hub.common.model.dto.response.PageResponse;
-import com.group.cover_hub.common.model.entity.Rating;
-import com.group.cover_hub.common.model.entity.User;
-import com.group.cover_hub.common.model.entity.Category;
+import com.group.cover_hub.common.model.entity.*;
 import com.group.cover_hub.common.model.enums.SearchType;
-import com.group.cover_hub.common.repository.RatingRepository;
 import com.group.cover_hub.common.service.PageService;
-import com.group.cover_hub.cover.dto.response.RatingResponse;
+import com.group.cover_hub.cover.dto.request.CoverUpdateRequest;
+import com.group.cover_hub.cover.dto.response.*;
 import com.group.cover_hub.cover.utils.CoverMapper;
-import com.group.cover_hub.cover.dto.response.CoverCardResponse;
-import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
-import com.group.cover_hub.cover.dto.response.MyCoverResponse;
-import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.enums.CoverStatus;
 import com.group.cover_hub.common.repository.CoverRepository;
 import com.group.cover_hub.security.service.CurrentUserService;
@@ -27,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -36,7 +30,6 @@ public class CoverService {
     private final CurrentUserService currentUserService;
     private final CrudLookupService crudLookupService;
     private final CoverStatusService coverStatusService;
-    private final RatingRepository ratingRepository;
     private final CoverMapper coverMapper;
     private final PageService pageService;
     private final CoverAccessService coverAccessService;
@@ -89,115 +82,52 @@ public class CoverService {
     }
 
     @Transactional
-    public long increaseView(Long coverId) {
+    public CoverUpdateResponse updateCoverInfo(
+            Long coverId,
+            CoverUpdateRequest request
+    ) {
         Cover cover = crudLookupService.findCoverForUpdate(coverId);
 
-        coverStatusService.checkIfPublished(cover);
-
-        cover.setViews(cover.getViews() + 1);
-
-        return cover.getViews();
-    }
-
-    @Transactional
-    public void updateCategory(Long coverId, Long categoryId) {
-        Cover cover = crudLookupService.findCover(coverId);
         coverAccessService.checkOwnershipOrAdmin(cover);
 
-        Category category = crudLookupService.findCategory(categoryId);
-        cover.setCategory(category);
-    }
+        if (request.title() != null) {
+            String title = request.title().strip();
 
-    @Transactional
-    public RatingResponse setRating(Long coverId, boolean rating){
-        Cover cover = crudLookupService.findCoverForUpdate(coverId);
-        coverStatusService.checkIfPublished(cover);
-
-        User user = currentUserService.getCurrentUser();
-
-        Optional<Rating> existingRating =
-                ratingRepository.findByCover_IdAndUser_Id(
-                        coverId,
-                        user.getId()
+            if (title.isBlank()) {
+                throw new InvalidArgumentException(
+                        "title",
+                        "TITLE_REQUIRED",
+                        "Название кавера не может быть пустым"
                 );
-
-        if(existingRating.isEmpty()){
-            Rating newRating = new Rating();
-
-            newRating.setCover(cover);
-            newRating.setUser(user);
-            newRating.setRating(rating);
-
-            ratingRepository.save(newRating);
-
-            incrementRating(cover, rating);
-        } else {
-            Rating currentRating = existingRating.get();
-
-            if (currentRating.isRating() != rating) {
-                decrementRating(cover, currentRating.isRating());
-                incrementRating(cover, rating);
-
-                currentRating.setRating(rating);
             }
+
+            cover.setTitle(title);
         }
 
-        return new RatingResponse(
-                cover.getLikes(),
-                cover.getDislikes(),
-                rating
-        );
-    }
+        if (request.description() != null) {
+            String description = request.description().strip();
 
-    @Transactional
-    public RatingResponse deleteRating(Long coverId) {
-        Cover cover = crudLookupService.findCoverForUpdate(coverId);
-
-        coverStatusService.checkIfPublished(cover);
-
-        Long userId = currentUserService.getCurrentUserId();
-
-        Optional<Rating> existingRating =
-                ratingRepository.findByCover_IdAndUser_Id(
-                        coverId,
-                        userId
-                );
-
-        if (existingRating.isPresent()) {
-            Rating rating = existingRating.get();
-
-            decrementRating(cover, rating.isRating());
-
-            ratingRepository.delete(rating);
+            cover.setDescription(
+                    description.isEmpty() ? null : description
+            );
         }
 
-        return new RatingResponse(
-                cover.getLikes(),
-                cover.getDislikes(),
-                null
-        );
-    }
+        if (request.categoryId() != null) {
+            Category category = crudLookupService.findCategory(
+                    request.categoryId()
+            );
 
-    public Long getAllViews(Long userId){
-        return coverRepository.sumViewsByCreatorIdAndStatus(userId, CoverStatus.PUBLISHED);
-    }
-
-    public Long getAllLikes(Long userId){
-        return coverRepository.countLikesByCreatorIdAndStatus(userId, CoverStatus.PUBLISHED);
-    }
-
-    private void incrementRating(Cover cover, boolean rating){
-        if(rating){
-            cover.setLikes(cover.getLikes() + 1);
-        } else{
-            cover.setDislikes(cover.getDislikes() + 1);
+            cover.setCategory(category);
         }
-    }
-    private void decrementRating(Cover cover, boolean rating){
-        if(rating){
-            cover.setLikes(cover.getLikes() - 1);
-        } else{
-            cover.setDislikes(cover.getDislikes() - 1);
+
+        if (request.originalTrackId() != null) {
+            OriginalTrack originalTrack = crudLookupService.findOriginalTrack(
+                    request.originalTrackId()
+            );
+
+            cover.setOriginalTrack(originalTrack);
         }
+
+        return coverMapper.toCoverUpdateResponse(cover);
     }
 }

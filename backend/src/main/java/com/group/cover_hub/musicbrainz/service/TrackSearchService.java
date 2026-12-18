@@ -154,7 +154,7 @@ public class TrackSearchService {
                             + phrase("artist", artist)
                             + " AND "
                             + phrase("recording", title)
-                            + ")"
+                            + ")^2"
             );
         }
 

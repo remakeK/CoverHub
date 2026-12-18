@@ -2,6 +2,7 @@ package com.group.cover_hub.cover.controller;
 
 import com.group.cover_hub.cover.dto.response.RatingResponse;
 import com.group.cover_hub.cover.service.CoverService;
+import com.group.cover_hub.cover.service.CoverStatisticsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,8 +15,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/covers")
 @RequiredArgsConstructor
-public class RatingController {
+public class CoverStatisticsController {
     private final CoverService coverService;
+    private final CoverStatisticsService coverStatisticsService;
 
     @PutMapping("/{coverId}/rating")
     public ResponseEntity<RatingResponse> setRating(
@@ -23,7 +25,7 @@ public class RatingController {
             @RequestParam boolean rating
     ) {
         return ResponseEntity.ok(
-                coverService.setRating(coverId, rating)
+                coverStatisticsService.setRating(coverId, rating)
         );
     }
 
@@ -32,7 +34,7 @@ public class RatingController {
             @PathVariable Long coverId
     ) {
         return ResponseEntity.ok(
-                coverService.deleteRating(coverId)
+                coverStatisticsService.deleteRating(coverId)
         );
     }
 }

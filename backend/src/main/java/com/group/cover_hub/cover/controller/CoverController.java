@@ -4,15 +4,10 @@ import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.cover.dto.request.CoverCreateRequest;
 import com.group.cover_hub.cover.dto.request.CoverCategoryUpdateRequest;
 import com.group.cover_hub.cover.dto.request.CoverFilterRequest;
-import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
-import com.group.cover_hub.cover.dto.response.CoverCardResponse;
-import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
-import com.group.cover_hub.cover.dto.response.MyCoverResponse;
+import com.group.cover_hub.cover.dto.request.CoverUpdateRequest;
+import com.group.cover_hub.cover.dto.response.*;
 import com.group.cover_hub.cover.enums.CoverSortType;
-import com.group.cover_hub.cover.service.CoverCreateDeleteService;
-import com.group.cover_hub.cover.service.CoverSearchService;
-import com.group.cover_hub.cover.service.CoverService;
-import com.group.cover_hub.cover.service.CoverStatusService;
+import com.group.cover_hub.cover.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -26,6 +21,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class CoverController {
     private final CoverService coverService;
+    private final CoverStatisticsService coverStatisticsService;
     private final CoverCreateDeleteService coverCreateDeleteService;
     private final CoverStatusService coverStatusService;
     private final CoverSearchService coverSearchService;
@@ -53,7 +49,7 @@ public class CoverController {
 
     @PostMapping("/{coverId}")
     public long addView(@PathVariable Long coverId){
-        return coverService.increaseView(coverId);
+        return coverStatisticsService.increaseView(coverId);
     }
 
     @PostMapping("/draft")
@@ -88,14 +84,13 @@ public class CoverController {
                 .ok("Кавер успешно опубликован.");
     }
 
-    @PatchMapping("/{coverId}/category")
-    public ResponseEntity<Void> updateCategory(
-            @PathVariable Long coverId,
-            @Valid @RequestBody CoverCategoryUpdateRequest request
-    ) {
-        coverService.updateCategory(coverId, request.categoryId());
 
-        return ResponseEntity.noContent().build();
+    @PatchMapping("/{coverId}")
+    public CoverUpdateResponse updateBasicCoverInfo(
+                @PathVariable Long coverId,
+                @Valid @RequestBody CoverUpdateRequest request
+            ){
+        return coverService.updateCoverInfo(coverId, request);
     }
 
     @DeleteMapping("/{coverId}")
