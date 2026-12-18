@@ -4,7 +4,9 @@ import com.group.cover_hub.common.exception.ResourceAlreadyExistsException;
 import com.group.cover_hub.common.exception.ResourceConflictException;
 import com.group.cover_hub.common.exception.ResourceNotFoundException;
 import com.group.cover_hub.common.exception.StorageException;
+import com.group.cover_hub.media.dto.other.MediaDownloadResource;
 import com.group.cover_hub.media.infrastructure.MinioStorageService;
+import com.group.cover_hub.media.util.MediaMapper;
 import com.group.cover_hub.media.util.MediaObjectKeys;
 import com.group.cover_hub.media.util.MediaValidator;
 import com.group.cover_hub.media.util.YoutubeUrlValidator;
@@ -13,13 +15,12 @@ import com.group.cover_hub.common.model.entity.MediaAsset;
 import com.group.cover_hub.common.model.enums.CoverStatus;
 import com.group.cover_hub.common.model.enums.MediaStatus;
 import com.group.cover_hub.common.model.enums.MediaType;
-import com.group.cover_hub.common.repository.CoverRepository;
 import com.group.cover_hub.common.repository.MediaAssetRepository;
 import com.group.cover_hub.security.service.CoverAccessService;
 import com.group.cover_hub.common.service.CrudLookupService;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
@@ -35,7 +36,7 @@ public class CoverMediaService {
     private final MediaAssetRepository mediaAssetRepository;
     private final CoverAccessService coverAccessService;
     private final CrudLookupService crudLookupService;
-    private final CoverRepository coverRepository;
+    private final MediaMapper mediaMapper;
 
     @Transactional
     public String upload(
@@ -116,8 +117,8 @@ public class CoverMediaService {
         }
     }
 
-
-    public InputStream download(Long coverId, MediaType mediaType) {
+    @Transactional(readOnly = true)
+    public MediaDownloadResource download(Long coverId, MediaType mediaType) {
         MediaAsset mediaAsset = crudLookupService
                 .findMediaAssetByCoverIdAndMediaType(
                         coverId, mediaType
@@ -125,7 +126,11 @@ public class CoverMediaService {
 
         coverAccessService.checkReadAccess(mediaAsset.getCover());
 
-        return minioStorageService.downloadObject(mediaAsset.getObjectKey());
+        return mediaMapper.toMediaDownloadResponse(
+                    minioStorageService.downloadObject(mediaAsset.getObjectKey()),
+                    mediaAsset
+                );
+
     }
 
     @Transactional
@@ -224,7 +229,6 @@ public class CoverMediaService {
         }
     }
 
-    // Вспомогательные методы
     public boolean hasMediaSource(Cover cover){
         return mediaAssetRepository.existsByCover_IdAndMediaTypeIn(
                 cover.getId(), EnumSet.of(MediaType.AUDIO, MediaType.VIDEO)
