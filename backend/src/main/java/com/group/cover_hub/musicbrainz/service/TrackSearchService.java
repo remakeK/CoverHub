@@ -111,7 +111,9 @@ public class TrackSearchService {
         }
 
         return value.strip()
-                .replaceAll("\\s+", " ");
+                    .replaceAll("\\s+", " ")
+                    .toLowerCase(Locale.ROOT)
+                ;
     }
 
     private String toMusicBrainzQuery(String query) {
@@ -128,11 +130,35 @@ public class TrackSearchService {
                     + phrase("artist", artist);
         }
 
-        return "("
-                + phrase("recording", query)
-                + " OR "
-                + phrase("artist", query)
-                + ")";
+        List<String> conditions = new ArrayList<>();
+
+        conditions.add(phrase("recording", query));
+        conditions.add(phrase("artist", query));
+
+        String[] words = query.split(" ");
+
+        for (int i = 1; i < words.length; i++) {
+
+            String artist = String.join(
+                    " ",
+                    Arrays.copyOfRange(words, 0, i)
+            );
+
+            String title = String.join(
+                    " ",
+                    Arrays.copyOfRange(words, i, words.length)
+            );
+
+            conditions.add(
+                    "("
+                            + phrase("artist", artist)
+                            + " AND "
+                            + phrase("recording", title)
+                            + ")"
+            );
+        }
+
+        return "(" + String.join(" OR ", conditions) + ")";
     }
 
     private String phrase(String field, String value) {

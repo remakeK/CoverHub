@@ -6,7 +6,7 @@ public class TrackTitleNormalizer {
     public static String cleanTitle(String title) {
         return title
                 .replaceAll(
-                        "(?i)\\s*\\([^)]*\\b(live|remix|remaster(?:ed)?|demo|acoustic|version|edit)\\b[^)]*\\)\\s*$",
+                        "(?i)\\s*\\([^)]*\\b(live|remix|remaster(?:ed)?|demo|acoustic|version|edit|cover)\\b[^)]*\\)\\s*$",
                         ""
                 )
                 .strip();
