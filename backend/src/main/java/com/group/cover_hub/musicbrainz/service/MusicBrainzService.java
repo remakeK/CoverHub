@@ -53,14 +53,12 @@ public class MusicBrainzService {
             );
 
         } catch (ResourceAccessException e) {
-
             throw new ExternalServiceException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "MUSICBRAINZ_CONNECTION_ERROR",
-                    "Не удалось установить соединение с MusicBrainz",
+                    "Не удалось получить ответ от MusicBrainz",
                     e
             );
-
         }
     }
 }
