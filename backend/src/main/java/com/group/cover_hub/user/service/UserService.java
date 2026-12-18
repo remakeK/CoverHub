@@ -1,5 +1,6 @@
 package com.group.cover_hub.user.service;
 
+import com.group.cover_hub.cover.service.CoverStatisticsService;
 import com.group.cover_hub.security.service.CurrentUserService;
 import com.group.cover_hub.user.dto.request.UpdateProfileInfoRequest;
 import com.group.cover_hub.user.dto.response.AccountResponse;
@@ -21,6 +22,7 @@ public class UserService {
     private final CrudLookupService crudLookupService;
     private final CoverService coverService;
     private final CurrentUserService currentUserService;
+    private final CoverStatisticsService coverStatisticsService;
     private final UserMapper userMapper;
 
     public List<AccountResponse> getAllUsers() {
@@ -40,8 +42,8 @@ public class UserService {
     public ExtendedUserProfileResponse getProfileById(Long userId){
         User user = crudLookupService.findUser(userId);
         Long coverCount = coverService.countPublishedCoversByUserId(userId);
-        Long viewCount = coverService.getAllViews(userId);
-        Long likeCount = coverService.getAllLikes(userId);
+        Long viewCount = coverStatisticsService.getAllViews(userId);
+        Long likeCount = coverStatisticsService.getAllLikes(userId);
 
         return userMapper.toExtendedUserProfileResponse(
                 user, coverCount, viewCount, likeCount

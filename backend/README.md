@@ -30,6 +30,14 @@ docker compose exec -T -e PGCLIENTENCODING=UTF8 postgres psql -U postgres -d cov
 Учётные записи: `demo.alina@example.test` и `demo.boris@example.test`; пароль
 для обеих — `password`.
 
+## Хранилище файлов
+
+При запуске приложение проверяет существование бакета `MINIO_BUCKET` и создаёт
+его, если бакета ещё нет. Это поведение включено по умолчанию. Если бакетом
+управляет внешняя инфраструктура или MinIO не поднимается в конкретном
+окружении, его можно отключить переменной
+`MINIO_BUCKET_INITIALIZER_ENABLED=false`.
+
 ## Авторизация
 
 ### Регистрация
@@ -218,7 +226,10 @@ Multipart-параметр `file`: PNG или JPEG, не более 50 МБ.
 #### Ответ
 
 `content`, `page`, `size`, `totalElements`, `totalPages`; элемент `content`:
-`id`, `title`, `thumbnailUrl`, `status`, `mediaStatuses`.
+`id`, `title`, `authorName`, `thumbnailUrl`, `youtubeUrl`, `likes`,
+`dislikes`, `views`, `status`, `mediaStatuses`, `currentUserRating`.
+`currentUserRating` равно `true` для лайка, `false` для дизлайка и `null`, если
+запрос анонимный либо пользователь ещё не оценивал кавер.
 
 ### Опубликованные каверы пользователя
 
@@ -248,6 +259,24 @@ Multipart-параметр `file`: PNG или JPEG, не более 50 МБ.
 
 1. `200 OK` — новое число просмотров.
 
+### Получение опубликованного кавера
+
+1. `GET /api/covers/{coverId}`
+
+Доступен без токена.
+
+#### Входные данные
+
+1. `coverId` — id опубликованного кавера.
+
+#### Ответ
+
+`id`, `title`, `description`, `authorId`, `authorName`, `thumbnailUrl`,
+`likes`, `dislikes`, `currentUserRating`, `views`, `category`,
+`originalTrackId`, `originalTrackTitle`, `originalArtistName`, `youtubeUrl`,
+`status`, `mediaStatuses`. Правила для `currentUserRating` совпадают с
+карточкой кавера.
+
 ### Мои каверы
 
 1. `GET /api/covers/me`
@@ -258,9 +287,9 @@ Multipart-параметр `file`: PNG или JPEG, не более 50 МБ.
 
 #### Ответ
 
-Список: `id`, `title`, `thumbnailUrl`, `status`, `mediaStatuses`.
-`thumbnailUrl` содержит путь к превью либо `null`; `mediaStatuses` — объект с
-ключами типов медиа и их статусами.
+Список: `id`, `title`, `authorName`, `thumbnailUrl`, `youtubeUrl`, `likes`,
+`views`, `status`, `mediaStatuses`. `thumbnailUrl` содержит путь к превью либо
+`null`; `mediaStatuses` — объект с ключами типов медиа и их статусами.
 
 ### Создание черновика
 
@@ -275,6 +304,9 @@ JSON:
 3. `originalTrackId` — обязательный положительный id оригинальной композиции;
 4. `categoryId` — обязательный положительный id категории;
 5. `youtubeUrl` — необязательная корректная ссылка на YouTube.
+
+У одного автора может быть только один кавер с одинаковыми `title` и
+`originalTrackId`.
 
 #### Ответ
 
@@ -295,20 +327,25 @@ YouTube либо аудио/видео-источника и после обра
 
 1. `200 OK` — `Кавер успешно опубликован.`
 
-### Изменение категории
+### Редактирование кавера
 
-1. `PATCH /api/covers/{coverId}/category`
+1. `PATCH /api/covers/{coverId}`
 
 Доступно автору кавера или администратору, в том числе для опубликованного
 кавера.
 
 #### Входные данные
 
-JSON: обязательный положительный `categoryId`.
+JSON с необязательными полями: `title` (непустая строка до 128 символов),
+`description` (до 255 символов; пустая строка удаляет описание), `categoryId`
+и `originalTrackId` (положительные id). Можно передать одно или несколько
+полей. Нельзя создать второй кавер того же автора с тем же названием для того
+же оригинального трека.
 
 #### Ответ
 
-1. `204 No Content`
+1. `200 OK` — `coverId`, `title`, `description`, `categoryId`,
+   `originalTrackId`.
 
 ### Удаление
 
@@ -520,6 +557,18 @@ JSON: обязательные `title` и `artistName` до 255 символов
 
 `id`, `title`, `artist`, `status`; `artist` содержит `musicBrainzId` и `name`,
 `status` — `EMPTY` или `INUSE`.
+
+### Получение композиции
+
+1. `GET /api/tracks/{trackId}`
+
+#### Входные данные
+
+1. `trackId` — id композиции в локальной базе.
+
+#### Ответ
+
+`id`, `title`, `artist`, `status`.
 
 # Сущности
 

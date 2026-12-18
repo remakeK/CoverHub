@@ -14,7 +14,19 @@ import java.util.List;
 @NoArgsConstructor
 @Getter
 @Setter
-@Table(name = "covers")
+@Table(
+        name = "covers",
+        uniqueConstraints = {
+                @UniqueConstraint(
+                        name = "uk_covers_creator_track_title",
+                        columnNames = {
+                                "creator_id",
+                                "original_track_id",
+                                "title"
+                        }
+                )
+        }
+)
 public class Cover {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

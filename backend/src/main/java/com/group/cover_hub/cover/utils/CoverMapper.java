@@ -1,9 +1,6 @@
 package com.group.cover_hub.cover.utils;
 
-import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
-import com.group.cover_hub.cover.dto.response.CoverCardResponse;
-import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
-import com.group.cover_hub.cover.dto.response.MyCoverResponse;
+import com.group.cover_hub.cover.dto.response.*;
 import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.entity.MediaAsset;
 import com.group.cover_hub.common.model.enums.MediaStatus;
@@ -15,30 +12,36 @@ import java.util.Map;
 
 @Component
 public class CoverMapper {
-    public CoverCardResponse toCoverCardResponse(Cover cover) {
+    public CoverCardResponse toCoverCardResponse(Cover cover, Boolean currentUserRating) {
         return new CoverCardResponse(
                 cover.getId(),
                 cover.getTitle(),
                 cover.getCreator().getName(),
                 getThumbnailUrl(cover),
+                cover.getYoutubeUrl(),
                 cover.getLikes(),
+                cover.getDislikes(),
+                currentUserRating,
                 cover.getViews(),
                 cover.getStatus(),
                 toMediaStatuses(cover)
         );
     }
 
-    public CoverDetailsResponse toCoverDetailsResponse(Cover cover) {
+    public CoverDetailsResponse toCoverDetailsResponse(Cover cover, Boolean currentUserRating) {
         return new CoverDetailsResponse(
                 cover.getId(),
                 cover.getTitle(),
                 cover.getDescription(),
+                cover.getCreator().getId(),
                 cover.getCreator().getName(),
                 getThumbnailUrl(cover),
                 cover.getLikes(),
                 cover.getDislikes(),
+                currentUserRating,
                 cover.getViews(),
                 cover.getCategory().getCategoryTitle(),
+                cover.getOriginalTrack().getId(),
                 cover.getOriginalTrack().getTitle(),
                 cover.getOriginalTrack().getOriginalArtist().getName(),
                 cover.getYoutubeUrl(),
@@ -68,6 +71,16 @@ public class CoverMapper {
                 cover.getOriginalTrack().getId(),
                 cover.getStatus(),
                 cover.getCreatedAt()
+        );
+    }
+
+    public CoverUpdateResponse toCoverUpdateResponse(Cover cover){
+        return new CoverUpdateResponse(
+                cover.getId(),
+                cover.getTitle(),
+                cover.getDescription(),
+                cover.getCategory().getId(),
+                cover.getOriginalTrack().getId()
         );
     }
 

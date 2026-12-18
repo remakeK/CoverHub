@@ -11,9 +11,11 @@ public record CoverCardResponse(
         String title,
         String authorName,
         String thumbnailUrl,
+        String youtubeUrl,
         long likes,
+        long dislikes,
+        Boolean currentUserRating,
         long views,
         CoverStatus status,
         Map<MediaType, MediaStatus> mediaStatuses
-) {
-}
+) {}

@@ -22,6 +22,13 @@ public interface CoverRepository extends
             Long creatorId
     );
 
+    boolean existsByTitleAndOriginalTrack_IdAndCreator_IdAndIdNot(
+            String title,
+            Long originalTrackId,
+            Long creatorId,
+            Long coverId
+    );
+
     boolean existsByOriginalTrack_Id(Long originalTrackId);
 
     long countByCreator_IdAndStatus(Long userId, CoverStatus status);

@@ -4,8 +4,9 @@ import com.group.cover_hub.media.cover.CoverMediaService;
 import com.group.cover_hub.media.cover.CoverProcessingTaskService;
 import com.group.cover_hub.common.model.enums.MediaStatus;
 import com.group.cover_hub.common.model.enums.MediaType;
+import com.group.cover_hub.media.dto.other.MediaDownloadResource;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +15,7 @@ import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBo
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
 @RestController
@@ -44,23 +46,29 @@ public class CoverMediaController {
             @PathVariable Long coverId,
             @PathVariable String mediaType
     ) {
-        InputStream inputStream = coverMediaService.download(
+        MediaDownloadResource media = coverMediaService.download(
                 coverId,
                 MediaType.fromString(mediaType)
         );
 
         StreamingResponseBody responseBody = outputStream -> {
-            try (inputStream) {
+            try (InputStream inputStream = media.inputStream()) {
                 inputStream.transferTo(outputStream);
             }
         };
 
         return ResponseEntity.ok()
-                .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=\"cover-" + coverId + "-" + mediaType + "\""
+                .contentType(
+                        org.springframework.http.MediaType.parseMediaType(
+                                media.mimeType()
+                        )
                 )
+                .contentLength(media.fileSize())
+                .headers(headers -> headers.setContentDisposition(
+                        ContentDisposition.attachment()
+                                .filename(media.fileName(), StandardCharsets.UTF_8)
+                                .build()
+                ))
                 .body(responseBody);
     }
 
