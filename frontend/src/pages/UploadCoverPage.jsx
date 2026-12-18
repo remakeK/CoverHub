@@ -5,19 +5,15 @@ import CoverFiles from '../components/upload/CoverFiles'
 import SelectMenu from '../components/ui/SelectMenu'
 import { useAuth } from '../context/authSession'
 import { categoryLabels } from '../data/coverCategories'
-import { mockSongs } from '../data/mockSongs'
 import { get, formErrors } from '../services/api'
 import { createDraft } from '../services/coverService'
 import { saveOriginalTrack } from '../services/trackSearch'
+import { useApiResource } from '../utils/useApiResource'
 
-function CoverDetails({ token }) {
+function CoverDetails({ token, initialTrack = null }) {
   const navigate = useNavigate()
-  const { search } = useLocation()
-  const trackId = new URLSearchParams(search).get('track')
-  // Legacy demo pages have no MusicBrainz ID. Their song names prefill the search.
-  const suggestedTrack = mockSongs.find((track) => String(track.id) === trackId)
   const [categoryId, setCategoryId] = useState('')
-  const [track, setTrack] = useState(null)
+  const [track, setTrack] = useState(initialTrack)
   const [submitted, setSubmitted] = useState(false)
   const [pending, setPending] = useState(false)
   const [errors, setErrors] = useState({})
@@ -50,10 +46,10 @@ function CoverDetails({ token }) {
     setPending(true)
     setErrors({})
     try {
-      const original = await saveOriginalTrack(track)
+      const originalTrackId = track.id ?? (await saveOriginalTrack(track)).id
       const draft = await createDraft(token, {
         title: title.trim(), description: description.trim(),
-        originalTrackId: original.id, categoryId: Number(categoryId),
+        originalTrackId, categoryId: Number(categoryId),
       })
       navigate('/upload/files?id=' + draft.id)
     } catch (error) {
@@ -84,7 +80,7 @@ function CoverDetails({ token }) {
         {submitted && !categoryId && categories.length > 0 && <span className="cover-select-error" role="alert">Выберите исполнение.</span>}
         {errors.categoryId && <span className="field-error" role="alert">{errors.categoryId}</span>}
       </div>
-      <OriginalSongPicker selected={track} suggestedTrack={suggestedTrack} onSelect={setTrack} invalid={submitted && !track} />
+      <OriginalSongPicker selected={track} onSelect={setTrack} invalid={submitted && !track} />
       <label className="upload-wide">Описание
         <textarea name="description" maxLength={255} placeholder="Расскажите о кавере" />
         <small className="form-hint">До 255 символов.</small>
@@ -99,10 +95,27 @@ function CoverDetails({ token }) {
   )
 }
 
+function CoverDetailsForTrack({ token, trackId }) {
+  const validId = /^[1-9][0-9]*$/.test(trackId)
+  const { data, error, retry } = useApiResource(validId ? '/tracks/' + trackId : null)
+  if (!trackId) return <CoverDetails token={token} />
+  if (!validId || error) return <div>
+    <p className="field-error" role="alert">Не удалось загрузить выбранную песню.</p>
+    {error && error.status !== 404 && <button type="button" className="button" onClick={retry}>Повторить</button>}
+    <Link className="button" to="/upload">Выбрать другую песню</Link>
+  </div>
+  if (!data) return <p role="status">Загружаем выбранную песню…</p>
+
+  const initialTrack = { id: data.id, title: data.title, artist: data.artist.name }
+  return <CoverDetails token={token} initialTrack={initialTrack} />
+}
+
 export default function UploadCoverPage({ files = false }) {
   const { token } = useAuth()
   const { pathname, search } = useLocation()
-  const id = new URLSearchParams(search).get('id')
+  const params = new URLSearchParams(search)
+  const id = params.get('id')
+  const trackId = params.get('track')
 
   if (!token) return <Navigate to="/login" replace state={{ returnTo: pathname + search }} />
   if (files && !id) return <Navigate to="/my-covers" replace />
@@ -117,7 +130,7 @@ export default function UploadCoverPage({ files = false }) {
         {files ? <CoverFiles key={id} id={id} token={token} /> : <>
           <h1 id="upload-title">Загрузка кавера</h1>
           <p className="upload-subtitle">Данные кавера</p>
-          <CoverDetails token={token} />
+          <CoverDetailsForTrack key={trackId} token={token} trackId={trackId} />
         </>}
       </section>
     </main>

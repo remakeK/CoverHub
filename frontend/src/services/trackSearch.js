@@ -1,4 +1,4 @@
-import { get, post } from './api'
+import { get, request } from './api'
 
 export async function searchOriginalTracks(query, page, signal) {
   const params = new URLSearchParams({
@@ -18,8 +18,12 @@ export async function searchOriginalTracks(query, page, signal) {
   }
 }
 
-export const saveOriginalTrack = (track) => post('/tracks/info', {
-  title: track.title,
-  artistName: track.artist,
-  artistMusicBrainzId: track.artistId,
+export const saveOriginalTrack = (track, signal) => request('/tracks/info', {
+  method: 'POST',
+  signal,
+  payload: {
+    title: track.title,
+    artistName: track.artist,
+    artistMusicBrainzId: track.artistId,
+  },
 })

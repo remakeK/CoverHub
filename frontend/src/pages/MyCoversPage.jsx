@@ -1,35 +1,44 @@
 import { useRef, useState } from 'react'
 import { Link, Navigate } from 'react-router'
 import UploadCoverLink from '../components/covers/UploadCoverLink'
-import { CloseRoundIcon, CoverNoteIcon, TrashIcon } from '../components/covers/CoverIcons'
+import { CloseRoundIcon, CoverNoteIcon, PencilIcon, TrashIcon } from '../components/covers/CoverIcons'
+import EditCoverDialog from '../components/covers/EditCoverDialog'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import { useAuth } from '../context/authSession'
 import { apiUrl } from '../services/api'
 import { deleteCover } from '../services/coverService'
-import { coverStatusLabels, mediaStatusLabels, processing, useMyCovers } from '../utils/useMyCovers'
+import { coverStatusLabels, mediaState, mediaStatusLabels, processing, useMyCovers } from '../utils/useMyCovers'
+import { youtubeThumbnail } from '../utils/youtube'
 
-function MediaProgress({ label, statuses }) {
-  const available = statuses.filter(Boolean)
-  const uploaded = available.length > 0 && available.every((status) => status !== 'DRAFT')
-  const description = available.map((status) => mediaStatusLabels[status] ?? status).join(', ') || 'Файл не загружен'
+const progressMark = { ready: '100%', processing: '…', uploaded: '…', failed: '!', empty: '0%' }
+
+function MediaProgress({ label, statuses, youtube = false }) {
+  const state = mediaState(statuses)
+  const showProgress = !youtube || statuses.some(Boolean)
+  const description = statuses.filter(Boolean).map((status) => mediaStatusLabels[status] ?? status).join(', ')
+    || 'Файл не загружен'
   return (
     <div className="draft-progress">
       <span className="draft-mobile-label" aria-hidden="true">{label}</span>
-      <span className="draft-indicator" data-uploaded={uploaded} role="img"
-        aria-label={label + ': ' + description} title={description}>{uploaded ? '100%' : '0%'}</span>
+      {showProgress ? <span className="draft-indicator" data-media-state={state} role="img"
+        aria-label={label + ': ' + description} title={description}>{progressMark[state]}</span>
+        : <span className="draft-progress-empty" role="img" aria-label={label + ': ' + description}>—</span>}
     </div>
   )
 }
 
 export default function MyCoversPage() {
-  const { token } = useAuth()
+  const { token, user } = useAuth()
   const { covers, error, reload } = useMyCovers(token)
   const [menuId, setMenuId] = useState(null)
   const menuTrigger = useRef(null)
   const [confirming, setConfirming] = useState(null)
+  const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
   const [deleteError, setDeleteError] = useState('')
   if (!token) return <Navigate to="/login" replace state={{ returnTo: '/my-covers' }} />
+
+  const deleteLabel = confirming?.status === 'PUBLISHED' ? 'Удалить кавер' : 'Удалить черновик'
 
   async function remove(cover) {
     setConfirming(null)
@@ -65,6 +74,8 @@ export default function MyCoversPage() {
             const active = [AUDIO, VIDEO, IMAGE].some(processing)
             const published = cover.status === 'PUBLISHED'
             const menuOpen = menuId === cover.id
+            const youtubePreview = youtubeThumbnail(cover.youtubeUrl)
+            const thumbnail = cover.thumbnailUrl && published ? apiUrl(cover.thumbnailUrl) : youtubePreview
             return <div className="draft-row" key={cover.id} onKeyDown={(event) => {
                 if (event.key === 'Escape' && menuOpen) {
                   setMenuId(null)
@@ -72,40 +83,47 @@ export default function MyCoversPage() {
                 }
               }}>
               <div className="draft-cover">
-                {cover.thumbnailUrl && published ? <img className="draft-thumbnail" src={apiUrl(cover.thumbnailUrl)} alt="" />
-                  : <span className="draft-thumbnail draft-placeholder"><CoverNoteIcon /></span>}
+                <span className="draft-thumbnail draft-placeholder">
+                  <CoverNoteIcon />
+                  {thumbnail && <img key={thumbnail} src={thumbnail} alt="" loading="lazy"
+                    onError={(event) => { event.currentTarget.hidden = true }} />}
+                </span>
                 <strong>{cover.title}</strong>
               </div>
               <span className="upload-status" data-status={cover.status}>{coverStatusLabels[cover.status] ?? cover.status}</span>
-              <MediaProgress label="Файл" statuses={[AUDIO, VIDEO]} />
-              <MediaProgress label="Обложка" statuses={[IMAGE]} />
+              <MediaProgress label="Файл" statuses={[AUDIO, VIDEO]} youtube={Boolean(cover.youtubeUrl)} />
+              <MediaProgress label="Обложка" statuses={[IMAGE]} youtube={Boolean(cover.youtubeUrl)} />
               <div className="draft-actions" onBlur={(event) => {
                 if (!event.currentTarget.contains(event.relatedTarget)) setMenuId(null)
               }}>
-                {published ? <Link className="button draft-open" to={'/covers/' + cover.id + '/published'} state={{ cover }}>Открыть</Link> : <>
-                  <Link className="button primary draft-continue" to={'/upload/files?id=' + cover.id}>Продолжить</Link>
-                  <button type="button" className="button draft-more" aria-label={'Действия: ' + cover.title}
-                    aria-expanded={menuOpen} disabled={active || deleting !== null}
-                    onClick={(event) => {
-                      menuTrigger.current = event.currentTarget
-                      setMenuId(menuOpen ? null : cover.id)
-                    }}>
-                    <svg width="18" height="6" viewBox="0 0 18 6" fill="currentColor" aria-hidden="true">
-                      <circle cx="3" cy="3" r="1.5" /><circle cx="9" cy="3" r="1.5" /><circle cx="15" cy="3" r="1.5" />
-                    </svg>
+                {published ? <Link className="button draft-open" to={'/covers/' + cover.id} state={{ authorId: user?.id }}>Открыть</Link>
+                  : <Link className="button primary draft-continue" to={'/upload/files?id=' + cover.id}>Продолжить</Link>}
+                <button type="button" className="button draft-more" aria-label={'Действия: ' + cover.title}
+                  aria-expanded={menuOpen} disabled={active || deleting !== null}
+                  onClick={(event) => {
+                    menuTrigger.current = event.currentTarget
+                    setMenuId(menuOpen ? null : cover.id)
+                  }}>
+                  <svg width="18" height="6" viewBox="0 0 18 6" fill="currentColor" aria-hidden="true">
+                    <circle cx="3" cy="3" r="1.5" /><circle cx="9" cy="3" r="1.5" /><circle cx="15" cy="3" r="1.5" />
+                  </svg>
+                </button>
+                {menuOpen && <div className="draft-menu">
+                  {published && <button className="draft-edit-action" type="button" onClick={() => {
+                    setMenuId(null)
+                    setEditing(cover)
+                  }}><PencilIcon />Редактировать</button>}
+                  <button type="button" onClick={() => { setMenuId(null); setConfirming(cover) }}>
+                    <CloseRoundIcon />{published ? 'Удалить кавер' : 'Удалить черновик'}
                   </button>
-                  {menuOpen && <div className="draft-menu">
-                    <button type="button" onClick={() => { setMenuId(null); setConfirming(cover) }}>
-                      <CloseRoundIcon />Удалить черновик
-                    </button>
-                  </div>}
-                </>}
+                </div>}
               </div>
             </div>
           })}
         </div>}
       </section>
-      {confirming && <ConfirmDialog title="Удалить черновик?" confirmLabel="Удалить черновик"
+      {editing && <EditCoverDialog cover={editing} token={token} onClose={() => setEditing(null)} returnFocus={menuTrigger} />}
+      {confirming && <ConfirmDialog title={deleteLabel + '?'} confirmLabel={deleteLabel}
         variant="draft" titleIcon={<TrashIcon />} confirmIcon={<CloseRoundIcon />} returnFocus={menuTrigger}
         onCancel={() => setConfirming(null)} onConfirm={() => remove(confirming)}>
         <strong>{confirming.title}</strong>

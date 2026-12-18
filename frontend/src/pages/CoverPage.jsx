@@ -1,24 +1,20 @@
-import { Link, useParams } from 'react-router'
-import { mockCovers } from '../data/mockCovers'
-import { mockSongs } from '../data/mockSongs'
-import { formatNumber } from '../utils/formatNumber'
+import { Link, useLocation, useParams } from 'react-router'
+import { useApiResource } from '../utils/useApiResource'
 import NotFoundPage from './NotFoundPage'
+import PublishedCoverPage from './PublishedCoverPage'
 
 export default function CoverPage() {
   const { coverId } = useParams()
-  const cover = mockCovers.find(({ id }) => String(id) === coverId)
-  if (!cover) return <NotFoundPage />
-  const original = mockSongs.find(({ title }) => title === cover.title)
+  const { state } = useLocation()
+  const validId = /^[1-9][0-9]*$/.test(coverId)
+  const { data, error, retry } = useApiResource(validId ? '/covers/' + coverId : null)
+  if (!validId || error?.status === 404) return <NotFoundPage />
+  if (data) return <PublishedCoverPage key={data.id} cover={data} originalTrack={state?.originalTrack}
+    originalTrackId={state?.originalTrackId} authorId={state?.authorId} />
 
-  return (
-    <main className="demo-page">
-      <Link to="/catalog">Вернуться в каталог</Link>
-      <h1>{cover.title}</h1>
-      <p>{cover.artist}</p>
-      <p>{cover.format} · {cover.performance}</p>
-      <p>{formatNumber(cover.views)} прослушиваний · {formatNumber(cover.likes)} оценок</p>
-      {original && <p>Оригинал <Link to={'/tracks/' + original.id}>{original.title} · {original.artist}</Link></p>}
-      <p>Демонстрационный кавер. Файл для воспроизведения и скачивания пока недоступен.</p>
-    </main>
-  )
+  return <main className="demo-page">
+    <Link to="/catalog">Вернуться в каталог</Link>
+    {error ? <p role="alert">{error.message} <button className="button" type="button" onClick={retry}>Повторить</button></p>
+      : <p role="status">Загружаем кавер…</p>}
+  </main>
 }

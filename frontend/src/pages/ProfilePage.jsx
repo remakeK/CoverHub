@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import CoverCard from '../components/covers/CoverCard'
+import { PencilIcon } from '../components/covers/CoverIcons'
 import ProfileAvatar from '../components/profile/ProfileAvatar'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import { useAuth } from '../context/authSession'
 import { apiUrl } from '../services/api'
 import { getProfile, getProfileCovers } from '../services/userService'
 import { formatNumber } from '../utils/formatNumber'
+
+const registrationDateFormat = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+})
 
 function Profile({ id, currentUser }) {
   const { signOut, sessionError } = useAuth()
@@ -17,12 +22,15 @@ function Profile({ id, currentUser }) {
   const [covers, setCovers] = useState(null)
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
-  const ownProfile = currentUser?.publicProfile
+  const registrationDay = profile?.createdAt?.slice(0, 10)
+  const registrationDate = registrationDay ? new Date(registrationDay) : null
+  const memberSince = registrationDate && !Number.isNaN(registrationDate.getTime())
+    ? registrationDateFormat.format(registrationDate) : null
 
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller
-    Promise.all([ownProfile ?? getProfile(id, signal), getProfileCovers(id, 0, signal)])
+    Promise.all([getProfile(id, signal), getProfileCovers(id, 0, signal)])
       .then(([nextProfile, nextCovers]) => {
         if (!signal.aborted) {
           setProfile(nextProfile)
@@ -30,7 +38,7 @@ function Profile({ id, currentUser }) {
         }
       }).catch((error) => { if (!signal.aborted) setError(error.message) })
     return () => controller.abort()
-  }, [id, ownProfile])
+  }, [id])
 
   async function exitProfile() {
     setConfirmExit(false)
@@ -65,18 +73,19 @@ function Profile({ id, currentUser }) {
             <h1 id="profile-title">{profile.name}</h1>
             {profile.description && <p>{profile.description}</p>}
             <p>{formatNumber(profile.coverCount)} каверов · {formatNumber(profile.viewCount)} прослушиваний · {formatNumber(profile.likeCount)} лайков</p>
+            {memberSince && <p>На сайте с <time dateTime={registrationDay}>{memberSince}</time></p>}
           </div>
           {currentUser && <div className="profile-actions">
-            <Link className="button profile-edit-link" to="/profile/edit">Редактировать профиль</Link>
-            <button className="button danger" type="button" disabled={exiting} onClick={() => setConfirmExit(true)}>
-              {exiting ? 'Выходим…' : 'Выйти'}
+            <Link className="button profile-edit-link" to="/profile/edit"><PencilIcon />Редактировать профиль</Link>
+            <button className="button danger profile-exit-button" type="button" disabled={exiting} onClick={() => setConfirmExit(true)}>
+              <span>{exiting ? 'Выходим…' : 'Выйти'}</span>
             </button>
           </div>}
         </section>
         <section className="profile-covers" aria-labelledby="profile-covers">
           <h2 id="profile-covers">{currentUser ? 'Мои каверы' : 'Каверы пользователя'}</h2>
           {covers && (covers.content.length ? <div className="cover-grid">
-            {covers.content.map((cover) => <CoverCard key={cover.id} cover={cover} server />)}
+            {covers.content.map((cover) => <CoverCard key={cover.id} cover={cover} authorId={id} />)}
           </div> : <p>Пока нет опубликованных каверов.</p>)}
           {covers && covers.page + 1 < covers.totalPages &&
             <button className="button" type="button" onClick={more} disabled={pending}>Показать ещё</button>}

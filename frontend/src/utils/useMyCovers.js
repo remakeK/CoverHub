@@ -3,6 +3,15 @@ import { myCovers } from '../services/coverService'
 
 export const processing = (status) => status === 'QUEUED' || status === 'PROCESSING'
 
+export function mediaState(statuses) {
+  const available = statuses.filter(Boolean)
+  if (available.includes('PROCESSING_FAILED')) return 'failed'
+  if (available.some(processing)) return 'processing'
+  if (available.includes('UPLOADED')) return 'uploaded'
+  if (available.length && available.every((status) => status === 'PROCESSING_COMPLETED')) return 'ready'
+  return 'empty'
+}
+
 export const coverStatusLabels = {
   DRAFT: 'Черновик', UPLOADED: 'Загружен', PROCESSING: 'В обработке',
   PROCESSING_COMPLETED: 'Обработан', PUBLISHED: 'Опубликован',

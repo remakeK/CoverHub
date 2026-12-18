@@ -79,10 +79,10 @@ export default function EditProfilePage() {
           <label className="profile-photo-picker">
             <span className="profile-avatar-picker">
               <ProfileAvatar className="profile-avatar-preview" name={user.name} photo={user.profile.photo} />
-              <svg className="profile-avatar-add" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+              {!user.profile.photo && <svg className="profile-avatar-add" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
                 <circle cx="10" cy="10" r="9.5" fill="currentColor" />
                 <path d="M10 5v10m-5-5h10" fill="none" stroke="var(--input)" strokeWidth="2" strokeLinecap="round" />
-              </svg>
+              </svg>}
             </span>
             <span><strong>Изменить фото</strong><small>{photo?.name || 'JPG или PNG, до 50 МБ'}</small></span>
             <input type="file" accept=".jpg,.png" aria-label="Изменить фото" onChange={choosePhoto} disabled={pending} />

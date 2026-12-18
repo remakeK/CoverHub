@@ -12,8 +12,8 @@ const dates = [
   { value: '', label: 'За всё время' },
 ]
 
-export default function CatalogFilters({ value, onChange, onApply, onReset, coversDisabled, categoriesReady }) {
-  const originals = value.kind === 'songs' || coversDisabled
+export default function CatalogFilters({ value, onChange, onApply, onReset, categoriesReady }) {
+  const originals = value.kind === 'songs'
 
   function change(key, next) {
     onChange({ ...value, [key]: next })

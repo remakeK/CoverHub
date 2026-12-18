@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router'
-import { processMedia, publishCover, removeMedia, saveYoutube, uploadMedia } from '../../services/coverService'
-import { coverStatusLabels, mediaStatusLabels, processing, useMyCovers } from '../../utils/useMyCovers'
+import { getCoverThumbnail, processMedia, publishCover, removeMedia, saveYoutube, uploadMedia } from '../../services/coverService'
+import { coverStatusLabels, mediaState, mediaStatusLabels, processing, useMyCovers } from '../../utils/useMyCovers'
+import { youtubeThumbnail } from '../../utils/youtube'
 
 const formats = {
   mp3: ['AUDIO', 'audio/mpeg'],
@@ -13,39 +14,68 @@ const formats = {
 const fileLimitMB = Number(import.meta.env.VITE_MAX_COVER_FILE_MB) || 670
 const youtubePattern = /^https?:\/\/(?:(?:www\.|m\.)?youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)[a-zA-Z0-9_-]{11}(?:[?&#][^\s]*)?$/
 
-function UploadZone({ image, statuses, busy, upload, retry }) {
-  const [error, setError] = useState('')
+function ImagePreview({ coverId, token, fallback }) {
+  const [preview, setPreview] = useState(null)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    let url
+    getCoverThumbnail(token, coverId, controller.signal).then((blob) => {
+      if (!controller.signal.aborted) {
+        url = URL.createObjectURL(blob)
+        setPreview(url)
+      }
+    }).catch(() => {})
+    return () => {
+      controller.abort()
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [coverId, token])
+
+  return preview ? <img className="upload-cover-preview" src={preview} alt="Загруженная обложка"
+    onError={() => setPreview(null)} /> : fallback
+}
+
+function UploadZone({ image, coverId, token, statuses, busy, actionError, upload, retry }) {
+  const [validationError, setValidationError] = useState('')
   const extensions = image ? ['jpg', 'png'] : ['mp3', 'wav', 'mp4']
   const zoneTypes = image ? ['IMAGE'] : ['AUDIO', 'VIDEO']
   const activeTypes = zoneTypes.filter((type) => statuses[type])
   const locked = Boolean(busy) || activeTypes.some((type) => processing(statuses[type]))
   const label = image ? 'Обложка кавера' : 'Файл кавера'
+  const task = zoneTypes.includes(busy?.type) ? busy : null
+  const savedState = mediaState(activeTypes.map((type) => statuses[type]))
+  const error = validationError || (zoneTypes.includes(actionError?.type) ? actionError.message : '')
+  const state = task?.state ?? (error ? 'failed' : savedState)
 
   function choose(file) {
     if (!file || locked) return
     const ext = file.name.split('.').at(-1).toLowerCase()
     if (!file.name.includes('.') || !extensions.includes(ext) || !formats[ext].slice(1).includes(file.type)) {
-      setError('Формат файла не поддерживается.')
+      setValidationError('Формат файла не поддерживается.')
     } else if (!file.size || file.size > fileLimitMB * 1024 * 1024) {
-      setError(file.size ? 'Файл превышает лимит ' + fileLimitMB + ' МБ.' : 'Файл пустой.')
+      setValidationError(file.size ? 'Файл превышает лимит ' + fileLimitMB + ' МБ.' : 'Файл пустой.')
     } else {
-      setError('')
+      setValidationError('')
       upload(file, formats[ext][0], activeTypes)
     }
   }
 
+  const icon = <div className="upload-icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      {image ? <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m3 16 6-6 4 4 3-3 5 5" /></>
+        : <><path d="M6 3h8l4 4v14H6zM14 3v5h4" /><path d="m10 12 5 3-5 3z" /></>}
+    </svg>
+  </div>
+
   return (
-    <div className="upload-zone" onDragOver={(event) => event.preventDefault()}
+    <div className="upload-zone" data-media-state={state}
+      onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => { event.preventDefault(); choose(event.dataTransfer.files[0]) }}>
-      <div className="upload-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-          {image ? <><rect x="3" y="4" width="18" height="16" rx="3" /><path d="m3 16 6-6 4 4 3-3 5 5" /></>
-            : <><path d="M6 3h8l4 4v14H6zM14 3v5h4" /><path d="m10 12 5 3-5 3z" /></>}
-        </svg>
-      </div>
+      {image && !task && savedState === 'ready' ? <ImagePreview coverId={coverId} token={token} fallback={icon} /> : icon}
       <h2>{label}</h2>
       <p className="form-hint">{image ? 'JPG или PNG. Обложка необязательна.' : 'Аудио MP3 или WAV, видео MP4.'} До {fileLimitMB} МБ.</p>
-      {activeTypes.map((type) => <p key={type} role="status">
+      {task ? <p role="status">{task.message}</p> : activeTypes.map((type) => <p key={type} role={statuses[type] === 'PROCESSING_FAILED' ? 'alert' : 'status'}>
         {type === 'AUDIO' ? 'Аудио · ' : type === 'VIDEO' ? 'Видео · ' : ''}{mediaStatusLabels[statuses[type]] ?? statuses[type]}
       </p>)}
       {error && <p className="cover-select-error" role="alert">{error}</p>}
@@ -58,21 +88,17 @@ function UploadZone({ image, statuses, busy, upload, retry }) {
           }} />
       </label>
       {activeTypes.filter((type) => ['UPLOADED', 'PROCESSING_FAILED'].includes(statuses[type])).map((type) =>
-        <button key={type} type="button" className="button" disabled={locked} onClick={() => retry(type)}>Запустить обработку</button>)}
+        <button key={type} type="button" className="button" disabled={locked} onClick={() => {
+          setValidationError('')
+          retry(type)
+        }}>Запустить обработку</button>)}
     </div>
   )
 }
 
 export default function CoverFiles({ id, token }) {
-  const navigate = useNavigate()
   const { covers, error: loadError, reload } = useMyCovers(token)
   const cover = covers?.find((item) => String(item.id) === id)
-  const [source, setSource] = useState('file')
-  const [youtube, setYoutube] = useState('')
-  const [savedYoutube, setSavedYoutube] = useState('')
-  const [busy, setBusy] = useState('')
-  const [error, setError] = useState('')
-  const linkMode = source === 'link'
 
   if (!cover) {
     if (covers) return <Navigate to="/my-covers" replace />
@@ -83,26 +109,44 @@ export default function CoverFiles({ id, token }) {
     </>
   }
 
-  if (cover.status === 'PUBLISHED') return <Navigate to={'/covers/' + id + '/published'} replace state={{ cover }} />
+  if (cover.status === 'PUBLISHED') return <Navigate to={'/covers/' + id} replace />
+
+  return <DraftFiles key={id} cover={cover} token={token} reload={reload} loadError={loadError} />
+}
+
+function DraftFiles({ cover, token, reload, loadError }) {
+  const navigate = useNavigate()
+  const { id, youtubeUrl } = cover
+  const [source, setSource] = useState(youtubeUrl ? 'link' : 'file')
+  const [youtube, setYoutube] = useState(youtubeUrl ?? '')
+  const [savedYoutube, setSavedYoutube] = useState(youtubeUrl ?? '')
+  const [busy, setBusy] = useState(null)
+  const [actionError, setActionError] = useState(null)
+  const linkMode = source === 'link'
 
   const statuses = cover.mediaStatuses
   const validYoutube = youtubePattern.test(youtube.trim())
   const pendingMedia = Object.values(statuses).some((status) => status !== 'PROCESSING_COMPLETED')
-  const hasSource = Boolean(savedYoutube || statuses.AUDIO || statuses.VIDEO || cover.status !== 'DRAFT')
-  const unsavedLink = linkMode && youtube.trim() && youtube.trim() !== savedYoutube
+  const hasSource = Boolean(savedYoutube || statuses.AUDIO || statuses.VIDEO)
+  const unsavedLink = linkMode && youtube.trim() !== savedYoutube
+  const linkPreview = youtubeThumbnail(savedYoutube)
+  const pageError = (actionError?.type ? '' : actionError?.message) || loadError
 
-  async function action(message, operation) {
+  async function action(message, operation, progress) {
     if (busy) return
-    setBusy(message)
-    setError('')
+    setBusy({ message, ...progress })
+    setActionError(null)
     try {
       await operation()
     } catch (error) {
       const storageError = error.errors?.some(({ code }) => code === 'STORAGE_UPLOAD_FAILED')
-      setError(storageError ? 'Хранилище не приняло файл. Попробуйте загрузить его ещё раз.' : error.message)
+      setActionError({
+        type: progress?.type,
+        message: storageError ? 'Хранилище не приняло файл. Попробуйте загрузить его ещё раз.' : error.message,
+      })
     } finally {
       await reload()
-      setBusy('')
+      setBusy(null)
     }
   }
 
@@ -111,8 +155,13 @@ export default function CoverFiles({ id, token }) {
     action('Загружаем файл…', async () => {
       for (const previous of existing) await removeMedia(token, id, previous)
       await uploadMedia(token, id, type, file)
+      setBusy({ message: 'Запускаем обработку…', type, state: 'processing' })
       await processMedia(token, id, type)
-    })
+    }, { type, state: 'uploading' })
+  }
+
+  function retryProcessing(type) {
+    action('Запускаем обработку…', () => processMedia(token, id, type), { type, state: 'processing' })
   }
 
   function setLink() {
@@ -141,10 +190,8 @@ export default function CoverFiles({ id, token }) {
       <button type="button" aria-pressed={linkMode} onClick={() => setSource('link')} disabled={Boolean(busy)}>По ссылке</button>
     </div>
     <div hidden={linkMode} className="upload-drop-grid">
-      <UploadZone statuses={statuses} busy={busy} upload={upload}
-        retry={(type) => action('Запускаем обработку…', () => processMedia(token, id, type))} />
-      <UploadZone image statuses={statuses} busy={busy} upload={upload}
-        retry={(type) => action('Запускаем обработку…', () => processMedia(token, id, type))} />
+      <UploadZone statuses={statuses} busy={busy} actionError={actionError} upload={upload} retry={retryProcessing} />
+      <UploadZone image coverId={id} token={token} statuses={statuses} busy={busy} actionError={actionError} upload={upload} retry={retryProcessing} />
     </div>
     {linkMode && <div className="upload-link-panel">
       <h2>Ссылка на кавер</h2>
@@ -158,11 +205,12 @@ export default function CoverFiles({ id, token }) {
           disabled={Boolean(busy) || !validYoutube || !unsavedLink}>Сохранить ссылку</button>
         {savedYoutube && <button type="button" className="button" onClick={removeLink} disabled={Boolean(busy)}>Удалить ссылку</button>}
       </div>
+      {linkPreview && <img className="upload-cover-preview" src={linkPreview} alt="Обложка видео на YouTube" />}
       {savedYoutube && !unsavedLink && <p role="status">Ссылка сохранена.</p>}
     </div>}
-    {busy && <p className="upload-notice" role="status">{busy}</p>}
+    {busy && !busy.type && <p className="upload-notice" role="status">{busy.message}</p>}
     {pendingMedia && <p className="upload-notice">Публикация станет доступна после обработки загруженных файлов.</p>}
-    {(error || loadError) && <p className="field-error" role="alert">{error || loadError}</p>}
+    {pageError && <p className="field-error" role="alert">{pageError}</p>}
     <div className="upload-actions upload-footer">
       <div className="upload-actions">
         <button className="button upload-back" type="button" disabled>Назад</button>

@@ -3,8 +3,8 @@ import { useOriginalSearch } from '../../utils/useOriginalSearch'
 
 const labelOf = (track) => track ? track.title + ' · ' + track.artist : ''
 
-export default function OriginalSongPicker({ selected, suggestedTrack, onSelect, invalid }) {
-  const [query, setQuery] = useState(labelOf(selected ?? suggestedTrack))
+export default function OriginalSongPicker({ selected, onSelect, invalid }) {
+  const [query, setQuery] = useState(labelOf(selected))
   const { results, pending, error, clear, search, hasMore, loadMore } = useOriginalSearch()
   const input = useRef(null)
 
