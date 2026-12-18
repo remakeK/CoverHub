@@ -21,6 +21,12 @@ Refresh-токен передаётся только в HTTP-only cookie `refres
 cmd /c "docker compose exec -T postgres psql -U postgres -d cover-hub < backend\scripts\load-mock-data.sql"
 ```
 
+В Bash:
+
+```bash
+docker compose exec -T -e PGCLIENTENCODING=UTF8 postgres psql -U postgres -d cover-hub < backend/scripts/load-mock-data.sql
+```
+
 Учётные записи: `demo.alina@example.test` и `demo.boris@example.test`; пароль
 для обеих — `password`.
 

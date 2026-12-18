@@ -49,8 +49,10 @@ public class UserService {
     }
 
     @Transactional
-    public void updateProfileInfo(UpdateProfileInfoRequest request){
-        User user = currentUserService.getCurrentUser();
+    public void updateProfileInfo(UpdateProfileInfoRequest request) {
+        Long userId = currentUserService.getCurrentUserId();
+
+        User user = crudLookupService.findUser(userId);
 
         if (request.name() != null) {
             user.setName(request.name().strip());
