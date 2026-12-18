@@ -11,6 +11,7 @@ import com.group.cover_hub.cover.dto.response.RatingResponse;
 import com.group.cover_hub.cover.utils.CoverMapper;
 import com.group.cover_hub.cover.dto.response.CoverCardResponse;
 import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
+import com.group.cover_hub.cover.dto.response.MyCoverResponse;
 import com.group.cover_hub.common.model.entity.Cover;
 import com.group.cover_hub.common.model.enums.CoverStatus;
 import com.group.cover_hub.common.repository.CoverRepository;
@@ -41,12 +42,12 @@ public class CoverService {
     private final CoverAccessService coverAccessService;
 
     @Transactional(readOnly = true)
-    public List<CoverCardResponse> getMyCovers() {
+    public List<MyCoverResponse> getMyCovers() {
         Long currentUserId = currentUserService.getCurrentUserId();
 
         return coverRepository.findAllByCreator_IdOrderByCreatedAtDesc(currentUserId)
                 .stream()
-                .map(coverMapper::toCoverCardResponse)
+                .map(coverMapper::toMyCoverResponse)
                 .toList();
     }
 

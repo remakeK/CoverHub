@@ -7,6 +7,7 @@ import com.group.cover_hub.cover.dto.request.CoverFilterRequest;
 import com.group.cover_hub.cover.dto.response.CoverCreateResponse;
 import com.group.cover_hub.cover.dto.response.CoverCardResponse;
 import com.group.cover_hub.cover.dto.response.CoverDetailsResponse;
+import com.group.cover_hub.cover.dto.response.MyCoverResponse;
 import com.group.cover_hub.cover.enums.CoverSortType;
 import com.group.cover_hub.cover.service.CoverCreateDeleteService;
 import com.group.cover_hub.cover.service.CoverSearchService;
@@ -30,7 +31,7 @@ public class CoverController {
     private final CoverSearchService coverSearchService;
 
     @GetMapping("/me")
-    public List<CoverCardResponse> getMyCovers() {
+    public List<MyCoverResponse> getMyCovers() {
         return coverService.getMyCovers();
     }
 
@@ -75,6 +76,7 @@ public class CoverController {
             ){
         return coverSearchService.search(filter, sortType, page, size);
     }
+
 
     @PostMapping("/{coverId}/publish")
     public ResponseEntity<String> publishCover(

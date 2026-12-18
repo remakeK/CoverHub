@@ -1,18 +1,18 @@
 package com.group.cover_hub.musicbrainz.service;
 
-import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
 import com.group.cover_hub.common.model.entity.OriginalArtist;
 import com.group.cover_hub.common.model.entity.OriginalTrack;
 import com.group.cover_hub.common.model.enums.OriginalTrackStatus;
 import com.group.cover_hub.musicbrainz.dto.request.OriginalTrackRequest;
 import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
+import com.group.cover_hub.musicbrainz.util.TrackMapper;
 import com.group.cover_hub.musicbrainz.util.TrackTitleNormalizer;
 import com.group.cover_hub.common.repository.OriginalArtistRepository;
 import com.group.cover_hub.common.repository.OriginalTrackRepository;
 import com.group.cover_hub.common.service.CrudLookupService;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -20,6 +20,7 @@ public class OriginalTrackService {
     private final OriginalArtistRepository originalArtistRepository;
     private final OriginalTrackRepository originalTrackRepository;
     private final CrudLookupService crudLookupService;
+    private final TrackMapper trackMapper;
 
     @Transactional
     public OriginalTrackResponse getTrackInfo(OriginalTrackRequest request){
@@ -32,7 +33,7 @@ public class OriginalTrackService {
                 )
                 .orElseGet(() -> createTrack(request));
 
-        return toResponse(track);
+        return trackMapper.toOriginalTrackResponse(track);
     }
 
     private OriginalTrack createTrack(OriginalTrackRequest request){
@@ -61,10 +62,10 @@ public class OriginalTrackService {
         return originalArtistRepository.save(artist);
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
     public OriginalTrackResponse getById(Long id) {
         OriginalTrack track = crudLookupService.findOriginalTrack(id);
-        return toResponse(track);
+        return trackMapper.toOriginalTrackResponse(track);
     }
 
     @Transactional
@@ -72,21 +73,5 @@ public class OriginalTrackService {
         if (track.getStatus() == OriginalTrackStatus.EMPTY) {
             track.setStatus(OriginalTrackStatus.INUSE);
         }
-    }
-
-    private OriginalTrackResponse toResponse(OriginalTrack track){
-        OriginalArtist artist = track.getOriginalArtist();
-
-        ArtistResponse artistResponse = new ArtistResponse(
-                artist.getMusicBrainzId(),
-                artist.getName()
-        );
-
-        return new OriginalTrackResponse(
-                track.getId(),
-                track.getTitle(),
-                artistResponse,
-                track.getStatus()
-        );
     }
 }

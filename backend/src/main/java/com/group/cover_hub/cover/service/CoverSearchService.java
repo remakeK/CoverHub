@@ -42,6 +42,14 @@ public class CoverSearchService {
         pageService.validate(page, size, SearchType.COVERS);
         Specification<Cover> specification = CoverSpecifications.published();
 
+        if (filter.originalTrackId() != null) {
+            specification = specification.and(
+                    CoverSpecifications.hasOriginalTrackId(
+                            filter.originalTrackId()
+                    )
+            );
+        }
+
         if(filter.categoryIds() != null
         && !filter.categoryIds().isEmpty()) {
             specification = specification.and(
@@ -64,7 +72,6 @@ public class CoverSearchService {
                     CoverSpecifications.matchesQuery(filter.query())
             );
         }
-
         if (filter.ratingFilterRequest() != null
                 && filter.ratingFilterRequest() != RatingFilterRequest.ALL) {
 

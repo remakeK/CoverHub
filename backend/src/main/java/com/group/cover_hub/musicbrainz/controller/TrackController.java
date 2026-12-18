@@ -34,4 +34,11 @@ public class TrackController {
     ){
         return originalTrackService.getTrackInfo(request);
     }
+
+    @GetMapping("/{trackId}")
+    public OriginalTrackResponse getTrackById(
+            @PathVariable Long trackId
+    ) {
+        return originalTrackService.getById(trackId);
+    }
 }
