@@ -12,7 +12,7 @@ import java.util.Map;
 
 @Component
 public class CoverMapper {
-    public CoverCardResponse toCoverCardResponse(Cover cover) {
+    public CoverCardResponse toCoverCardResponse(Cover cover, Boolean currentUserRating) {
         return new CoverCardResponse(
                 cover.getId(),
                 cover.getTitle(),
@@ -20,13 +20,15 @@ public class CoverMapper {
                 getThumbnailUrl(cover),
                 cover.getYoutubeUrl(),
                 cover.getLikes(),
+                cover.getDislikes(),
+                currentUserRating,
                 cover.getViews(),
                 cover.getStatus(),
                 toMediaStatuses(cover)
         );
     }
 
-    public CoverDetailsResponse toCoverDetailsResponse(Cover cover) {
+    public CoverDetailsResponse toCoverDetailsResponse(Cover cover, Boolean currentUserRating) {
         return new CoverDetailsResponse(
                 cover.getId(),
                 cover.getTitle(),
@@ -36,6 +38,7 @@ public class CoverMapper {
                 getThumbnailUrl(cover),
                 cover.getLikes(),
                 cover.getDislikes(),
+                currentUserRating,
                 cover.getViews(),
                 cover.getCategory().getCategoryTitle(),
                 cover.getOriginalTrack().getId(),

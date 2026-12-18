@@ -13,7 +13,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -74,6 +78,50 @@ public class CoverStatisticsService {
                 cover.getDislikes(),
                 rating
         );
+    }
+
+    @Transactional(readOnly = true)
+    public RatingResponse getRatingByCover(Cover cover){
+        coverStatusService.checkIfPublished(cover);
+
+        Boolean currentUserRating = currentUserService.findCurrentUserId()
+                .flatMap(userId -> ratingRepository.findByCover_IdAndUser_Id(
+                        cover.getId(), userId
+                ))
+                .map(Rating::isRating)
+                .orElse(null);
+
+        return new RatingResponse(
+                cover.getLikes(),
+                cover.getDislikes(),
+                currentUserRating
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, Boolean> getRatingsByCovers(Collection<Cover> covers) {
+        if (covers.isEmpty()) {
+            return Map.of();
+        }
+
+        Optional<Long> currentUserId = currentUserService.findCurrentUserId();
+        if (currentUserId.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Long> coverIds = covers.stream()
+                .map(Cover::getId)
+                .toList();
+
+        return ratingRepository.findAllByCover_IdInAndUser_Id(
+                        coverIds,
+                        currentUserId.get()
+                )
+                .stream()
+                .collect(Collectors.toMap(
+                        rating -> rating.getCover().getId(),
+                        Rating::isRating
+                ));
     }
 
     @Transactional

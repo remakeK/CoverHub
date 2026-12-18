@@ -1,8 +1,10 @@
 package com.group.cover_hub.cover.service;
 
 import com.group.cover_hub.common.exception.InvalidArgumentException;
+import com.group.cover_hub.common.exception.ResourceAlreadyExistsException;
 import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.common.model.entity.*;
+import com.group.cover_hub.common.model.enums.OriginalTrackStatus;
 import com.group.cover_hub.common.model.enums.SearchType;
 import com.group.cover_hub.common.service.PageService;
 import com.group.cover_hub.cover.dto.request.CoverUpdateRequest;
@@ -22,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
@@ -30,6 +33,7 @@ public class CoverService {
     private final CurrentUserService currentUserService;
     private final CrudLookupService crudLookupService;
     private final CoverStatusService coverStatusService;
+    private final CoverStatisticsService coverStatisticsService;
     private final CoverMapper coverMapper;
     private final PageService pageService;
     private final CoverAccessService coverAccessService;
@@ -63,7 +67,15 @@ public class CoverService {
                 pageable
         );
 
-        Page<CoverCardResponse> cards = covers.map(coverMapper::toCoverCardResponse);
+        Map<Long, Boolean> ratings = coverStatisticsService
+                .getRatingsByCovers(covers.getContent());
+
+        Page<CoverCardResponse> cards = covers.map(cover ->
+                coverMapper.toCoverCardResponse(
+                        cover,
+                        ratings.get(cover.getId())
+                )
+        );
 
         return pageService.createResponse(cards);
     }
@@ -78,7 +90,9 @@ public class CoverService {
 
         coverStatusService.checkIfPublished(cover);
 
-        return coverMapper.toCoverDetailsResponse(cover);
+        RatingResponse ratingResponse = coverStatisticsService.getRatingByCover(cover);
+
+        return coverMapper.toCoverDetailsResponse(cover, ratingResponse.currentUserRating());
     }
 
     @Transactional
@@ -90,8 +104,11 @@ public class CoverService {
 
         coverAccessService.checkOwnershipOrAdmin(cover);
 
+        String title = cover.getTitle();
+        OriginalTrack originalTrack = cover.getOriginalTrack();
+
         if (request.title() != null) {
-            String title = request.title().strip();
+            title = request.title().strip();
 
             if (title.isBlank()) {
                 throw new InvalidArgumentException(
@@ -100,9 +117,33 @@ public class CoverService {
                         "Название кавера не может быть пустым"
                 );
             }
-
-            cover.setTitle(title);
         }
+
+        if (request.originalTrackId() != null) {
+            originalTrack = crudLookupService.findOriginalTrack(
+                    request.originalTrackId()
+            );
+        }
+
+        if (coverRepository.existsByTitleAndOriginalTrack_IdAndCreator_IdAndIdNot(
+                title,
+                originalTrack.getId(),
+                cover.getCreator().getId(),
+                cover.getId()
+        )) {
+            throw new ResourceAlreadyExistsException(
+                    "title",
+                    "COVER_ALREADY_EXISTS",
+                    "У вас уже есть кавер с таким названием на этот трек"
+            );
+        }
+
+        OriginalTrack previousOriginalTrack = cover.getOriginalTrack();
+        boolean originalTrackChanged = !previousOriginalTrack.getId()
+                .equals(originalTrack.getId());
+
+        cover.setTitle(title);
+        cover.setOriginalTrack(originalTrack);
 
         if (request.description() != null) {
             String description = request.description().strip();
@@ -120,12 +161,14 @@ public class CoverService {
             cover.setCategory(category);
         }
 
-        if (request.originalTrackId() != null) {
-            OriginalTrack originalTrack = crudLookupService.findOriginalTrack(
-                    request.originalTrackId()
-            );
+        if (originalTrackChanged) {
+            originalTrack.setStatus(OriginalTrackStatus.INUSE);
 
-            cover.setOriginalTrack(originalTrack);
+            if (!coverRepository.existsByOriginalTrack_Id(
+                    previousOriginalTrack.getId()
+            )) {
+                previousOriginalTrack.setStatus(OriginalTrackStatus.EMPTY);
+            }
         }
 
         return coverMapper.toCoverUpdateResponse(cover);

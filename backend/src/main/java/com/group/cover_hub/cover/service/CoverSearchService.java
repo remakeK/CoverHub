@@ -24,11 +24,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class CoverSearchService {
     private final CoverRepository coverRepository;
+    private final CoverStatisticsService coverStatisticsService;
     private final CoverMapper coverMapper;
     private final PageService pageService;
 
@@ -101,7 +103,14 @@ public class CoverSearchService {
 
         Page<Cover> covers = coverRepository.findAll(specification, pageable);
 
-        Page<CoverCardResponse> responses = covers.map(coverMapper::toCoverCardResponse);
+        Map<Long, Boolean> ratings = coverStatisticsService.getRatingsByCovers(covers.getContent());
+
+        Page<CoverCardResponse> responses = covers.map(cover ->
+                coverMapper.toCoverCardResponse(
+                        cover,
+                        ratings.get(cover.getId())
+                )
+        );
 
         return pageService.createResponse(responses);
     }

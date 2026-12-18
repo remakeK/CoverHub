@@ -7,6 +7,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
+
 @Service
 public class CurrentUserService {
     public CustomUserDetails getCurrentUserDetails() {
@@ -33,5 +35,18 @@ public class CurrentUserService {
 
     public Long getCurrentUserId() {
         return getCurrentUserDetails().getId();
+    }
+
+    public Optional<Long> findCurrentUserId() {
+        Authentication authentication = SecurityContextHolder.getContext()
+                .getAuthentication();
+
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || !(authentication.getPrincipal() instanceof CustomUserDetails userDetails)) {
+            return Optional.empty();
+        }
+
+        return Optional.of(userDetails.getId());
     }
 }

@@ -5,6 +5,7 @@ import com.group.cover_hub.common.exception.dto.ErrorResponse;
 import io.minio.errors.MinioException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.task.TaskRejectedException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -189,6 +190,18 @@ public class GlobalExceptionHandler
                 null,
                 "STORAGE_ERROR",
                 "Ошибка файлового хранилища"
+        );
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> handleDataIntegrityViolation(
+            DataIntegrityViolationException e
+    ) {
+        return buildResponse(
+                HttpStatus.CONFLICT,
+                null,
+                "DATA_CONFLICT",
+                "Операция нарушает ограничение целостности данных"
         );
     }
 

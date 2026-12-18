@@ -16,6 +16,7 @@ public record CoverDetailsResponse(
         String thumbnailUrl,
         long likes,
         long dislikes,
+        Boolean currentUserRating,
         long views,
         CategoryTitle category,
         Long originalTrackId,
