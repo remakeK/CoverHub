@@ -19,6 +19,7 @@ COPY --from=builder /app/scripts/convert-image-to-avatar.sh /app/scripts/convert
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ffmpeg \
+    && sed -i 's/\r$//' /app/scripts/*.sh \
     && chmod +x /app/scripts/convert-video-to-hls.sh \
     && chmod +x /app/scripts/convert-audio-to-hls.sh \
     && chmod +x /app/scripts/convert-image-to-thumbnail.sh \

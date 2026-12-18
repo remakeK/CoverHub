@@ -56,10 +56,15 @@ public class TrackSearchService {
     private List<TrackSearchResponse> fetchTracks(
             String query
     ) {
-        log.info("Запрос к MusicBrainz: query={}", query);
+        String musicBrainzQuery = toMusicBrainzQuery(query);
+
+        log.info(
+                "Запрос к MusicBrainz: query={}",
+                musicBrainzQuery
+        );
 
         MusicBrainzSearchResponse response =
-                musicBrainzService.searchRecordings(query);
+                musicBrainzService.searchRecordings(musicBrainzQuery);
 
         Map<TrackKey, TrackSearchResponse> uniqueTracks = new LinkedHashMap<>();
 
@@ -107,5 +112,34 @@ public class TrackSearchService {
 
         return value.strip()
                 .replaceAll("\\s+", " ");
+    }
+
+    private String toMusicBrainzQuery(String query) {
+        int separatorIndex = query.indexOf(" - ");
+
+        if (separatorIndex > 0
+                && separatorIndex < query.length() - 3) {
+
+            String artist = query.substring(0, separatorIndex);
+            String title = query.substring(separatorIndex + 3);
+
+            return phrase("recording", title)
+                    + " AND "
+                    + phrase("artist", artist);
+        }
+
+        return "("
+                + phrase("recording", query)
+                + " OR "
+                + phrase("artist", query)
+                + ")";
+    }
+
+    private String phrase(String field, String value) {
+        String escapedValue = value
+                .replace("\\", "\\\\")
+                .replace("\"", "\\\"");
+
+        return field + ":\"" + escapedValue + "\"";
     }
 }
