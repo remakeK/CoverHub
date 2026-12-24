@@ -56,17 +56,18 @@ VALUES
 ON CONFLICT (music_brainz_id) DO UPDATE
 SET name = EXCLUDED.name;
 
+WITH seeded_tracks AS (
 INSERT INTO original_tracks (
     title,
     normalized_title,
     status,
-    original_artist_id
+    artist_key
 )
 SELECT
     source.title,
     source.normalized_title,
     'INUSE',
-    artist.id
+    encode(sha256(convert_to(artist.music_brainz_id::text, 'UTF8')), 'hex')
 FROM (
     VALUES
         ('Never Gonna Give You Up', 'never gonna give you up', '00000000-0000-0000-0000-000000000001'::uuid),
@@ -80,9 +81,15 @@ FROM (
 ) AS source(title, normalized_title, artist_music_brainz_id)
 JOIN original_artists artist
     ON artist.music_brainz_id = source.artist_music_brainz_id
-ON CONFLICT (original_artist_id, normalized_title) DO UPDATE
+ON CONFLICT (artist_key, normalized_title) DO UPDATE
 SET title = EXCLUDED.title,
-    status = 'INUSE';
+    status = 'INUSE'
+RETURNING id, artist_key
+)
+INSERT INTO original_track_artists (track_id, credit_position, artist_id)
+SELECT t.id, 0, a.id FROM seeded_tracks t
+JOIN original_artists a ON t.artist_key = encode(sha256(convert_to(a.music_brainz_id::text, 'UTF8')), 'hex')
+ON CONFLICT (track_id, credit_position) DO NOTHING;
 
 WITH source(
     title,
@@ -142,7 +149,7 @@ JOIN categories category
 JOIN original_artists artist
     ON artist.music_brainz_id = source.artist_music_brainz_id
 JOIN original_tracks track
-    ON track.original_artist_id = artist.id
+    ON track.artist_key = encode(sha256(convert_to(artist.music_brainz_id::text, 'UTF8')), 'hex')
     AND track.normalized_title = source.normalized_title
 WHERE NOT EXISTS (
     SELECT 1

@@ -273,7 +273,7 @@ Multipart-параметр `file`: PNG или JPEG, не более 50 МБ.
 
 `id`, `title`, `description`, `authorId`, `authorName`, `thumbnailUrl`,
 `likes`, `dislikes`, `currentUserRating`, `views`, `category`,
-`originalTrackId`, `originalTrackTitle`, `originalArtistName`, `youtubeUrl`,
+`originalTrackId`, `originalTrackTitle`, `originalArtists` (массив объектов с `musicBrainzId` и `name`), `youtubeUrl`,
 `status`, `mediaStatuses`. Правила для `currentUserRating` совпадают с
 карточкой кавера.
 
@@ -542,7 +542,7 @@ JSON `{ "status": "..." }`, где значение: `DRAFT`, `UPLOADED`, `QUEUE
 #### Ответ
 
 `content`, `page`, `size`, `totalElements`, `totalPages`; элемент `content`:
-`title`, `artist.musicBrainzId`, `artist.name`.
+`title` и `artists` — список исполнителей в порядке MusicBrainz. Каждый элемент содержит `musicBrainzId` (UUID) и `name`.
 
 ### Получение или создание композиции
 
@@ -550,12 +550,19 @@ JSON `{ "status": "..." }`, где значение: `DRAFT`, `UPLOADED`, `QUEUE
 
 #### Входные данные
 
-JSON: обязательные `title` и `artistName` до 255 символов,
-`artistMusicBrainzId` (UUID).
+Передайте результат поиска целиком, например:
+
+```json
+{"title":"Дуэт","artists":[{"musicBrainzId":"00000000-0000-0000-0000-000000000001","name":"Первый артист"},{"musicBrainzId":"00000000-0000-0000-0000-000000000002","name":"Второй артист"}]}
+```
+
+Обязательны название, непустой список артистов, UUID и имя каждого артиста. Название и имена — до 255 символов.
+Версии Live и Remaster объединяются по нормализованному названию и полному составу исполнителей независимо от порядка.
+Ответ сохраняет порядок первого сохранения.
 
 #### Ответ
 
-`id`, `title`, `artist`, `status`; `artist` содержит `musicBrainzId` и `name`,
+`id`, `title`, `artists`, `status`; каждый элемент `artists` содержит `musicBrainzId` и `name`,
 `status` — `EMPTY` или `INUSE`.
 
 ### Получение композиции
@@ -568,7 +575,7 @@ JSON: обязательные `title` и `artistName` до 255 символов
 
 #### Ответ
 
-`id`, `title`, `artist`, `status`.
+`id`, `title`, `artists`, `status`.
 
 # Сущности
 
@@ -588,7 +595,7 @@ JSON: обязательные `title` и `artistName` до 255 символов
 
 ## Оригинальная композиция
 
-`id`, `title`, `normalizedTitle`, `status`, `originalArtist`. Статус:
+`id`, `title`, `normalizedTitle`, `status`, `originalArtists`. Миграция V8 переносит известного исполнителя старого трека на первую позицию, сохраняя id трека и ссылки каверов. Статус:
 `EMPTY` или `INUSE`.
 
 ## Кавер

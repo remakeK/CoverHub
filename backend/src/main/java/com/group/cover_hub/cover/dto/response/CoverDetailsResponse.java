@@ -5,6 +5,8 @@ import com.group.cover_hub.common.model.enums.MediaStatus;
 import com.group.cover_hub.common.model.enums.MediaType;
 import com.group.cover_hub.cover.enums.CategoryTitle;
 
+import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
+import java.util.List;
 import java.util.Map;
 
 public record CoverDetailsResponse(
@@ -21,7 +23,7 @@ public record CoverDetailsResponse(
         CategoryTitle category,
         Long originalTrackId,
         String originalTrackTitle,
-        String originalArtistName,
+        List<ArtistResponse> originalArtists,
         String youtubeUrl,
         CoverStatus status,
         Map<MediaType, MediaStatus> mediaStatuses

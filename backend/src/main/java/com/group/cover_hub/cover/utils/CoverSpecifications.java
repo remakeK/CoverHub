@@ -34,13 +34,17 @@ public class CoverSpecifications {
             Join<Cover, OriginalTrack> originalTrack =
                     root.join("originalTrack", JoinType.LEFT);
 
-            Join<OriginalTrack, OriginalArtist> artist =
-                    originalTrack.join("originalArtist", JoinType.LEFT);
-
             List<Predicate> predicates = new ArrayList<>();
             for (String word : words) {
 
                 String pattern = "%" + prepareQuery(word) + "%";
+
+                Subquery<Integer> artistMatch = query.subquery(Integer.class);
+                Join<OriginalTrack, OriginalArtist> artist = artistMatch.correlate(originalTrack)
+                        .join("originalArtists");
+                artistMatch.select(cb.literal(1)).where(
+                        cb.like(cb.lower(artist.get("name")), pattern, '\\')
+                );
 
                 Predicate predicate = cb.or(
                         cb.like(
@@ -55,10 +59,7 @@ public class CoverSpecifications {
                                 cb.lower(originalTrack.<String>get("title")),
                                 pattern, '\\'
                         ),
-                        cb.like(
-                                cb.lower(artist.<String>get("name")),
-                                pattern, '\\'
-                        )
+                        cb.exists(artistMatch)
                 );
 
                 predicates.add(predicate);

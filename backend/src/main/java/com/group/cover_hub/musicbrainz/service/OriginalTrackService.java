@@ -6,7 +6,8 @@ import com.group.cover_hub.common.model.enums.OriginalTrackStatus;
 import com.group.cover_hub.musicbrainz.dto.request.OriginalTrackRequest;
 import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
 import com.group.cover_hub.musicbrainz.util.TrackMapper;
-import com.group.cover_hub.musicbrainz.util.TrackTitleNormalizer;
+import com.group.cover_hub.musicbrainz.dto.other.TrackKey;
+import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
 import com.group.cover_hub.common.repository.OriginalArtistRepository;
 import com.group.cover_hub.common.repository.OriginalTrackRepository;
 import com.group.cover_hub.common.service.CrudLookupService;
@@ -24,40 +25,35 @@ public class OriginalTrackService {
 
     @Transactional
     public OriginalTrackResponse getTrackInfo(OriginalTrackRequest request){
-        String normalizedTitle = TrackTitleNormalizer.normalize(request.title());
+        TrackKey key = TrackKey.of(request.title(), request.artists());
 
         OriginalTrack track = originalTrackRepository
-                .findByOriginalArtist_MusicBrainzIdAndNormalizedTitle(
-                        request.artistMusicBrainzId(),
-                        normalizedTitle
-                )
-                .orElseGet(() -> createTrack(request));
+                .findByArtistKeyAndNormalizedTitle(key.artistKey(), key.normalizedTitle())
+                .orElseGet(() -> createTrack(request, key));
 
         return trackMapper.toOriginalTrackResponse(track);
     }
 
-    private OriginalTrack createTrack(OriginalTrackRequest request){
-        OriginalArtist artist = originalArtistRepository
-                .findByMusicBrainzId(request.artistMusicBrainzId())
-                .orElseGet(() -> createArtist(request));
-
+    private OriginalTrack createTrack(OriginalTrackRequest request, TrackKey key){
         OriginalTrack track = new OriginalTrack();
-
-        track.setOriginalArtist(artist);
+        for (ArtistResponse credit : request.artists()) {
+            OriginalArtist artist = originalArtistRepository.findByMusicBrainzId(credit.musicBrainzId())
+                    .orElseGet(() -> createArtist(credit));
+            track.getOriginalArtists().add(artist);
+        }
+        track.setArtistKey(key.artistKey());
         track.setStatus(OriginalTrackStatus.EMPTY);
         track.setTitle(request.title());
-        track.setNormalizedTitle(
-                TrackTitleNormalizer.normalize(request.title())
-        );
+        track.setNormalizedTitle(key.normalizedTitle());
 
         return originalTrackRepository.save(track);
     }
 
-    private OriginalArtist createArtist(OriginalTrackRequest request){
+    private OriginalArtist createArtist(ArtistResponse credit){
         OriginalArtist artist = new OriginalArtist();
 
-        artist.setName(request.artistName());
-        artist.setMusicBrainzId(request.artistMusicBrainzId());
+        artist.setName(credit.name());
+        artist.setMusicBrainzId(credit.musicBrainzId());
 
         return originalArtistRepository.save(artist);
     }

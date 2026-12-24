@@ -7,6 +7,7 @@ import com.group.cover_hub.common.model.enums.MediaStatus;
 import com.group.cover_hub.common.model.enums.MediaType;
 import org.springframework.stereotype.Component;
 
+import com.group.cover_hub.musicbrainz.util.TrackMapper;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -43,7 +44,7 @@ public class CoverMapper {
                 cover.getCategory().getCategoryTitle(),
                 cover.getOriginalTrack().getId(),
                 cover.getOriginalTrack().getTitle(),
-                cover.getOriginalTrack().getOriginalArtist().getName(),
+                TrackMapper.artistsOf(cover.getOriginalTrack()),
                 cover.getYoutubeUrl(),
                 cover.getStatus(),
                 toMediaStatuses(cover)

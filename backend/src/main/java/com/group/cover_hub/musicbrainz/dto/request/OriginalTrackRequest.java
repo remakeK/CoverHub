@@ -4,18 +4,17 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.util.UUID;
+import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
+import java.util.List;
 
 public record OriginalTrackRequest(
         @NotBlank
         @Size(max = 255)
         String title,
 
-        @NotNull
-        UUID artistMusicBrainzId,
-
-        @NotBlank
-        @Size(max = 255)
-        String artistName
+        @NotEmpty
+        List<@NotNull @Valid ArtistResponse> artists
 ) {
 }

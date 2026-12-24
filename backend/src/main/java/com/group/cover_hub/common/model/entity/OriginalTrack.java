@@ -18,7 +18,7 @@ import java.util.List;
         uniqueConstraints = {
                 @UniqueConstraint(
                 columnNames = {
-                        "original_artist_id",
+                        "artist_key",
                         "normalized_title"
                 })
         })
@@ -38,9 +38,15 @@ public class OriginalTrack {
     @Column(nullable = false)
     private OriginalTrackStatus status = OriginalTrackStatus.EMPTY;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "original_artist_id", nullable = false)
-    private OriginalArtist originalArtist;
+    @Column(name = "artist_key", nullable = false, length = 64)
+    private String artistKey;
+
+    @ManyToMany
+    @JoinTable(name = "original_track_artists",
+            joinColumns = @JoinColumn(name = "track_id"),
+            inverseJoinColumns = @JoinColumn(name = "artist_id"))
+    @OrderColumn(name = "credit_position")
+    private List<OriginalArtist> originalArtists = new ArrayList<>();
 
     @OneToMany(mappedBy = "originalTrack")
     private List<Cover> covers = new ArrayList<>();

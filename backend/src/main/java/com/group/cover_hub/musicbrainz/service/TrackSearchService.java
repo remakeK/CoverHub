@@ -9,10 +9,9 @@ import com.group.cover_hub.common.model.dto.response.PageResponse;
 import com.group.cover_hub.musicbrainz.dto.response.TrackSearchResponse;
 import com.group.cover_hub.musicbrainz.dto.other.SearchKey;
 import com.group.cover_hub.musicbrainz.dto.other.TrackKey;
-import com.group.cover_hub.musicbrainz.dto.other.MusicBrainzArtist;
+import com.group.cover_hub.musicbrainz.dto.other.MusicBrainzArtistCredit;
 import com.group.cover_hub.musicbrainz.dto.other.MusicBrainzRecording;
 import com.group.cover_hub.musicbrainz.dto.response.MusicBrainzSearchResponse;
-import com.group.cover_hub.musicbrainz.util.TrackTitleNormalizer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -74,25 +73,22 @@ public class TrackSearchService {
                 continue;
             }
 
-            MusicBrainzArtist mbArtist = recording.artistCredit().get(0).artist();
-
-            if (mbArtist == null || mbArtist.id() == null) {
+            List<ArtistResponse> artists = recording.artistCredit().stream()
+                    .filter(Objects::nonNull)
+                    .map(MusicBrainzArtistCredit::artist)
+                    .filter(a -> a != null && a.id() != null && a.name() != null && !a.name().isBlank())
+                    .map(a -> new ArtistResponse(a.id(), a.name()))
+                    .toList();
+            if (artists.size() != recording.artistCredit().size()) {
                 continue;
             }
 
-            String normalizedTitle = TrackTitleNormalizer.normalize(recording.title());
-
-            TrackKey key = new TrackKey(mbArtist.id(), normalizedTitle);
-
-            ArtistResponse artistResponse = new ArtistResponse(
-                    mbArtist.id(),
-                    mbArtist.name()
-            );
+            TrackKey key = TrackKey.of(recording.title(), artists);
 
             TrackSearchResponse trackResponse =
                     new TrackSearchResponse(
                             recording.title(),
-                            artistResponse
+                            artists
                     );
 
             uniqueTracks.putIfAbsent(key, trackResponse);
