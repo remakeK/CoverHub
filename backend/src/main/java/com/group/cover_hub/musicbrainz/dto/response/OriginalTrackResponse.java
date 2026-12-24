@@ -6,6 +6,7 @@ import java.util.List;
 public record OriginalTrackResponse(
         Long id,
         String title,
+        String description,
         List<ArtistResponse> artists,
         OriginalTrackStatus status
 ){}

@@ -8,6 +8,8 @@ import java.util.Optional;
 
 @Repository
 public interface OriginalTrackRepository extends JpaRepository<OriginalTrack, Long> {
+    boolean existsByArtistKeyAndNormalizedTitleAndDescriptionIsNotNull(String artistKey, String normalizedTitle);
+
     Optional<OriginalTrack> findByArtistKeyAndNormalizedTitle(
             String artistKey,
             String normalizedTitle

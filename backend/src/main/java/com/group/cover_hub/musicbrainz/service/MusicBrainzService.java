@@ -2,6 +2,8 @@ package com.group.cover_hub.musicbrainz.service;
 
 import com.group.cover_hub.common.exception.ExternalServiceException;
 import com.group.cover_hub.musicbrainz.dto.response.MusicBrainzSearchResponse;
+import com.group.cover_hub.musicbrainz.dto.response.RecordingDetails;
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -9,13 +11,28 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import java.util.UUID;
 
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class MusicBrainzService {
 
     private final RestClient musicBrainzRestClient;
+
+    public RecordingDetails lookupRecording(UUID recordingId) {
+        try {
+            return musicBrainzRestClient.get()
+                    .uri("/recording/{id}?inc=annotation+artists&fmt=json", recordingId)
+                    .retrieve()
+                    .body(RecordingDetails.class);
+        } catch (RestClientException e) {
+            log.warn("Не удалось получить аннотацию записи {}: {}", recordingId, e.getMessage());
+            return null;
+        }
+    }
 
     public MusicBrainzSearchResponse searchRecordings(
             String query

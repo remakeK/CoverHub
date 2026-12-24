@@ -88,7 +88,8 @@ public class TrackSearchService {
             TrackSearchResponse trackResponse =
                     new TrackSearchResponse(
                             recording.title(),
-                            artists
+                            artists,
+                            recording.id()
                     );
 
             uniqueTracks.putIfAbsent(key, trackResponse);

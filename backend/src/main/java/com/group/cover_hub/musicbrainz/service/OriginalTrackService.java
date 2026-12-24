@@ -5,6 +5,7 @@ import com.group.cover_hub.common.model.entity.OriginalTrack;
 import com.group.cover_hub.common.model.enums.OriginalTrackStatus;
 import com.group.cover_hub.musicbrainz.dto.request.OriginalTrackRequest;
 import com.group.cover_hub.musicbrainz.dto.response.OriginalTrackResponse;
+import com.group.cover_hub.musicbrainz.dto.response.RecordingDetails;
 import com.group.cover_hub.musicbrainz.util.TrackMapper;
 import com.group.cover_hub.musicbrainz.dto.other.TrackKey;
 import com.group.cover_hub.musicbrainz.dto.response.ArtistResponse;
@@ -14,6 +15,7 @@ import com.group.cover_hub.common.service.CrudLookupService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -22,16 +24,39 @@ public class OriginalTrackService {
     private final OriginalTrackRepository originalTrackRepository;
     private final CrudLookupService crudLookupService;
     private final TrackMapper trackMapper;
+    private final MusicBrainzService musicBrainzService;
+    private final TransactionTemplate transactions;
 
-    @Transactional
     public OriginalTrackResponse getTrackInfo(OriginalTrackRequest request){
         TrackKey key = TrackKey.of(request.title(), request.artists());
+        String description = findDescription(request, key);
+        return transactions.execute(transaction -> {
+            OriginalTrack track = originalTrackRepository
+                    .findByArtistKeyAndNormalizedTitle(key.artistKey(), key.normalizedTitle())
+                    .orElseGet(() -> createTrack(request, key));
+            if (track.getDescription() == null && description != null) {
+                track.setDescription(description);
+            }
+            return trackMapper.toOriginalTrackResponse(track);
+        });
+    }
 
-        OriginalTrack track = originalTrackRepository
-                .findByArtistKeyAndNormalizedTitle(key.artistKey(), key.normalizedTitle())
-                .orElseGet(() -> createTrack(request, key));
-
-        return trackMapper.toOriginalTrackResponse(track);
+    private String findDescription(OriginalTrackRequest request, TrackKey key) {
+        if (request.recordingId() == null || originalTrackRepository.existsByArtistKeyAndNormalizedTitleAndDescriptionIsNotNull(
+                key.artistKey(), key.normalizedTitle())) {
+            return null;
+        }
+        RecordingDetails details = musicBrainzService.lookupRecording(request.recordingId());
+        if (details == null || details.annotation() == null || details.annotation().isBlank()
+                || !request.title().equals(details.title()) || details.artistCredit() == null) {
+            return null;
+        }
+        var artistIds = details.artistCredit().stream()
+                .filter(c -> c != null && c.artist() != null && c.artist().id() != null)
+                .map(c -> c.artist().id()).sorted().toList();
+        var requestedIds = request.artists().stream().map(ArtistResponse::musicBrainzId).sorted().toList();
+        return artistIds.size() == details.artistCredit().size() && artistIds.equals(requestedIds)
+                ? details.annotation().strip() : null;
     }
 
     private OriginalTrack createTrack(OriginalTrackRequest request, TrackKey key){

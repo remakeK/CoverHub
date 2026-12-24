@@ -21,6 +21,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @Transactional
@@ -43,8 +44,37 @@ class TrackArtistCreditsTests {
                 recording("Song", List.of(first)));
         when(musicBrainz.searchRecordings(anyString())).thenReturn(new MusicBrainzSearchResponse(3, 0, recordings));
 
-        assertThat(search.getTracks("Song")).containsExactly(new TrackSearchResponse("Song", duet),
-                new TrackSearchResponse("Song", List.of(first)));
+        assertThat(search.getTracks("Song")).containsExactly(new TrackSearchResponse("Song", duet, recordings.get(0).id()),
+                new TrackSearchResponse("Song", List.of(first), recordings.get(2).id()));
+    }
+
+    @Test
+    void fillsMissingDescriptionFromSelectedRecordingAndKeepsItOnReselection() {
+        var recording = recording("Song", duet);
+        var request = new OriginalTrackRequest("Song", duet, recording.id());
+        var legacy = tracks.getTrackInfo(new OriginalTrackRequest("Song", duet));
+        assertThat(legacy.description()).isNull();
+        String annotation = "Подробности записи. ".repeat(30).strip();
+        when(musicBrainz.lookupRecording(recording.id())).thenReturn(
+                new RecordingDetails("Song", annotation, recording.artistCredit()));
+        assertThat(tracks.getTrackInfo(request).id()).isEqualTo(legacy.id());
+        em.flush();
+        em.clear();
+        assertThat(tracks.getById(legacy.id()).description()).isEqualTo(annotation);
+        assertThat(tracks.getTrackInfo(request).description()).isEqualTo(annotation);
+        verify(musicBrainz).lookupRecording(recording.id());
+    }
+
+    @Test
+    void savesTrackWithoutDescriptionWhenAnnotationIsAbsentOrBelongsToAnotherArtist() {
+        var recording = recording("Song", duet);
+        var request = new OriginalTrackRequest("Song", duet, recording.id());
+        when(musicBrainz.lookupRecording(recording.id())).thenReturn(
+                new RecordingDetails("Song", "  ", recording.artistCredit()),
+                new RecordingDetails("Song", "Другая запись", recording("Song", List.of(first)).artistCredit()));
+        var track = tracks.getTrackInfo(request);
+        assertThat(track.description()).isNull();
+        assertThat(tracks.getTrackInfo(request)).isEqualTo(track);
     }
 
     @Test

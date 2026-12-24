@@ -31,6 +31,9 @@ public class OriginalTrack {
     @Column(nullable = false)
     private String title;
 
+    @Column(columnDefinition = "text")
+    private String description;
+
     @Column(name = "normalized_title", nullable = false)
     private String normalizedTitle;
 

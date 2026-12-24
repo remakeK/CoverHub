@@ -19,6 +19,7 @@ public class TrackMapper {
         return new OriginalTrackResponse(
                 track.getId(),
                 track.getTitle(),
+                track.getDescription(),
                 artistsOf(track),
                 track.getStatus()
         );
