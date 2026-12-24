@@ -14,6 +14,7 @@ public class CrudLookupService {
     private final CategoryRepository categoryRepository;
     private final OriginalTrackRepository originalTrackRepository;
     private final CoverRepository coverRepository;
+    private final CommentRepository commentRepository;
     private final MediaAssetRepository mediaAssetRepository;
 
     public User findUser(Long id) {
@@ -37,6 +38,13 @@ public class CrudLookupService {
     public Cover findCoverForUpdate(Long coverId) {
         return coverRepository.findByIdForUpdate(coverId)
                 .orElseThrow(() -> notFound("Кавер", coverId));
+    }
+
+    public Comment findComment(Long coverId, Long commentId) {
+        return commentRepository.findByIdAndCover_Id(commentId, coverId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "commentId", "COMMENT_NOT_FOUND", "Комментарий не найден"
+                ));
     }
 
     public OriginalTrack findOriginalTrack(Long id) {

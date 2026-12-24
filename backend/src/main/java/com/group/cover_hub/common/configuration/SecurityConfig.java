@@ -83,6 +83,7 @@ public class SecurityConfig {
                         .requestMatchers(
                                 HttpMethod.GET,
                                 "/api/covers",
+                                "/api/covers/*/comments",
                                 "/api/covers/user/*"
                         ).permitAll()
 
